@@ -32,6 +32,7 @@ Core\SoundPlayer.lua
 Util\TableUtils.lua
 Util\TimeFormat.lua
 Util\TextLimits.lua
+Util\WeakAuraLinks.lua
 Util\MessageSplit.lua
 Util\ChatPrint.lua
 Util\PerfCounters.lua
@@ -42,15 +43,6 @@ Model\ChannelMessageKey.lua
 Util\PlainText.lua
 Util\BindingKeys.lua
 Locale\ruRU.lua
-Locale\deDE.lua
-Locale\frFR.lua
-Locale\esES.lua
-Locale\esMX.lua
-Locale\itIT.lua
-Locale\ptBR.lua
-Locale\koKR.lua
-Locale\zhCN.lua
-Locale\zhTW.lua
 Locale\Localization.lua
 Model\Identity\Factions.lua
 Model\Identity\RaceTags.lua

@@ -11,15 +11,6 @@ local AUTO_LANGUAGE = "auto"
 local supportedLanguages = {
   enUS = true,
   ruRU = true,
-  deDE = true,
-  frFR = true,
-  esES = true,
-  esMX = true,
-  itIT = true,
-  ptBR = true,
-  koKR = true,
-  zhCN = true,
-  zhTW = true,
 }
 
 local configuredLanguage = AUTO_LANGUAGE
@@ -50,33 +41,23 @@ end
 
 local catalogs = {
   ruRU = loadCatalog("ruRU", "WhisperMessenger.Locale.ruRU"),
-  deDE = loadCatalog("deDE", "WhisperMessenger.Locale.deDE"),
-  frFR = loadCatalog("frFR", "WhisperMessenger.Locale.frFR"),
-  esES = loadCatalog("esES", "WhisperMessenger.Locale.esES"),
-  esMX = loadCatalog("esMX", "WhisperMessenger.Locale.esMX"),
-  itIT = loadCatalog("itIT", "WhisperMessenger.Locale.itIT"),
-  ptBR = loadCatalog("ptBR", "WhisperMessenger.Locale.ptBR"),
-  koKR = loadCatalog("koKR", "WhisperMessenger.Locale.koKR"),
-  zhCN = loadCatalog("zhCN", "WhisperMessenger.Locale.zhCN"),
-  zhTW = loadCatalog("zhTW", "WhisperMessenger.Locale.zhTW"),
 }
 
-local function normalizeLanguage(language)
-  if language == nil or language == "" or language == AUTO_LANGUAGE then
-    return AUTO_LANGUAGE
-  end
+function Localization.NormalizeLanguage(language)
   if supportedLanguages[language] then
     return language
   end
   return AUTO_LANGUAGE
 end
 
+local clientLocale
+
 local function detectLocale()
-  local ok, locale = pcall(getLocaleFn)
-  if ok and supportedLanguages[locale] then
-    return locale
+  if not clientLocale then
+    local ok, locale = pcall(getLocaleFn)
+    clientLocale = ok and supportedLanguages[locale] and locale or DEFAULT_LANGUAGE
   end
-  return DEFAULT_LANGUAGE
+  return clientLocale
 end
 
 function Localization.Configure(options)
@@ -84,13 +65,14 @@ function Localization.Configure(options)
   if type(options.getLocale) == "function" then
     getLocaleFn = options.getLocale
   end
-  configuredLanguage = normalizeLanguage(options.language)
+  clientLocale = nil
+  configuredLanguage = Localization.NormalizeLanguage(options.language)
 end
 
 function Localization.GetEffectiveLanguage(languageOverride)
   local language = configuredLanguage
   if languageOverride ~= nil then
-    language = normalizeLanguage(languageOverride)
+    language = Localization.NormalizeLanguage(languageOverride)
   end
   if language == AUTO_LANGUAGE then
     return detectLocale()
@@ -125,7 +107,7 @@ end
 -- True when text in this language can show without a reload. nil, "", "auto"
 -- and unsupported values mean the client's locale, as in Configure.
 function Localization.IsLanguageLoaded(language)
-  local resolved = normalizeLanguage(language)
+  local resolved = Localization.NormalizeLanguage(language)
   if resolved == AUTO_LANGUAGE then
     resolved = detectLocale()
   end
@@ -149,16 +131,7 @@ end
 -- only string here that gets translated into the user's current language.
 local LANGUAGE_PICKER_ORDER = {
   { key = "enUS", label = "English", tooltipKey = "Use English for the addon's interface." },
-  { key = "deDE", label = "Deutsch", tooltipKey = "Use German for the addon's interface." },
-  { key = "esES", label = "Español (ES)", tooltipKey = "Use Spanish (Spain) for the addon's interface." },
-  { key = "esMX", label = "Español (LA)", tooltipKey = "Use Spanish (Latin America) for the addon's interface." },
-  { key = "frFR", label = "Français", tooltipKey = "Use French for the addon's interface." },
-  { key = "itIT", label = "Italiano", tooltipKey = "Use Italian for the addon's interface." },
-  { key = "ptBR", label = "Português", tooltipKey = "Use Portuguese (Brazil) for the addon's interface." },
   { key = "ruRU", label = "Русский", tooltipKey = "Use Russian for the addon's interface." },
-  { key = "koKR", label = "한국어", tooltipKey = "Use Korean for the addon's interface." },
-  { key = "zhCN", label = "简体中文", tooltipKey = "Use Chinese (Simplified) for the addon's interface." },
-  { key = "zhTW", label = "繁體中文", tooltipKey = "Use Chinese (Traditional) for the addon's interface." },
 }
 
 function Localization.LanguageOptions(languageOverride)

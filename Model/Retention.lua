@@ -72,18 +72,36 @@ function Retention.TrimMessages(messages, maxMessages)
   return messages
 end
 
+function Retention.EarlierBoundary(current, timestamp, maxAge)
+  if type(timestamp) ~= "number" or timestamp == 0 or type(maxAge) ~= "number" then
+    return current
+  end
+  local candidate = timestamp + maxAge
+  if current == nil or candidate < current then
+    return candidate
+  end
+  return current
+end
+
 function Retention.ExpireMessages(messages, maxAgeSeconds, now)
-  if type(maxAgeSeconds) ~= "number" then
-    return messages
+  if not messages or type(maxAgeSeconds) ~= "number" then
+    return messages, math.huge
   end
 
   now = resolveNow(now)
+  local boundary
   local total = #messages
   local writeIndex = 1
   for readIndex = 1, total do
     local message = messages[readIndex]
-    if Retention.IsQueued(message) or not Retention.IsExpired(message.sentAt, maxAgeSeconds, now) then
-      messages[writeIndex] = message
+    local queued = Retention.IsQueued(message)
+    if queued or not Retention.IsExpired(message.sentAt, maxAgeSeconds, now) then
+      if not queued then
+        boundary = Retention.EarlierBoundary(boundary, message.sentAt, maxAgeSeconds)
+      end
+      if writeIndex ~= readIndex then
+        messages[writeIndex] = message
+      end
       writeIndex = writeIndex + 1
     end
   end
@@ -91,7 +109,7 @@ function Retention.ExpireMessages(messages, maxAgeSeconds, now)
     messages[index] = nil
   end
 
-  return messages
+  return messages, boundary or math.huge
 end
 
 ns.Retention = Retention

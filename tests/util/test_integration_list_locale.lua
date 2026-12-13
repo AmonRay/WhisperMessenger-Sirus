@@ -1,4 +1,4 @@
-local LOCALES = { "deDE", "esES", "esMX", "frFR", "itIT", "koKR", "ptBR", "ruRU", "zhCN", "zhTW" }
+local LOCALES = { "ruRU" }
 local KEYS = {
   "Addons using Whisper Messenger",
   "No addons have connected yet.",

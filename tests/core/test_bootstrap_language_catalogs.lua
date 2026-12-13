@@ -31,8 +31,14 @@ end
 return function()
   -- test_startup_keeps_only_the_saved_language
   assert(Localization.IsLanguageLoaded("ruRU") == true, "every catalog is loaded before startup")
-  initialize({ interfaceLanguage = "deDE" })
-  assert(Localization.IsLanguageLoaded("deDE") == true, "startup keeps the saved language")
-  assert(Localization.IsLanguageLoaded("ruRU") == false, "startup drops other languages")
-  assert(Localization.Text("General Settings") == "Allgemeine Einstellungen", "active language still translates")
+  local settings = { interfaceLanguage = "deDE" }
+  local savedGetLocale = _G.GetLocale
+  _G.GetLocale = function()
+    return "ruRU"
+  end
+  initialize(settings)
+  _G.GetLocale = savedGetLocale
+  assert(settings.interfaceLanguage == "auto", "a retired language must not stay selected")
+  assert(Localization.IsLanguageLoaded("ruRU") == true, "startup keeps the client language")
+  assert(Localization.Text("General Settings", "ruRU") == "Общие настройки", "active language still translates")
 end

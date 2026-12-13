@@ -47,7 +47,7 @@ return function()
 
   -- test_translated_label
   do
-    Localization.Configure({ language = "deDE" })
+    Localization.Configure({ language = "ruRU" })
     local _, line2 = StatusLine.Build({ channel = "BN", lastOnlineTime = now - 120 }, OFFLINE)
     assert(line2 ~= "Last online 2m" and string.find(line2, "2", 1, true), "label translated, got " .. tostring(line2))
     Localization.Configure({ language = "enUS" })

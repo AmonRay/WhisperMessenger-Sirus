@@ -95,7 +95,7 @@ return function()
   -- test_own_rule_name_is_shown_as_typed
   do
     local filters = { ignored = {}, rules = { { name = "Trade", words = { "wts" }, enabled = true, blocked = 0 } } }
-    Localization.Configure({ language = "deDE" })
+    Localization.Configure({ language = "ruRU" })
     local result = create(filters)
     Localization.Configure({ language = "enUS" })
     assert(visibleText(result.frame, "Trade") ~= nil, "a player's own title is never translated")
@@ -143,7 +143,7 @@ return function()
 
   -- test_dialog_strings_are_translated
   do
-    Localization.Configure({ language = "frFR" })
+    Localization.Configure({ language = "ruRU" })
     assert(Localization.Text("Name (optional)") ~= "Name (optional)", "name label translated")
     assert(Localization.Text("Words") ~= "Words", "words label translated")
     Localization.Configure({ language = "enUS" })

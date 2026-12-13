@@ -69,12 +69,12 @@ return function()
   -- test_set_language_relocalizes_shape_selector
   do
     local result = IconSettings.Create(factory, parent, {}, { onChange = function() end })
-    Localization.Configure({ language = "deDE" })
+    Localization.Configure({ language = "ruRU" })
     result.setLanguage()
-    local buttons = FindUI.selectorButtons(result.frame, "Widget-Form")
+    local buttons = FindUI.selectorButtons(result.frame, "Форма виджета")
     Localization.Configure({ language = "enUS" })
     assert(#buttons == 2, "test_set_language: selector label is localized")
-    assert(FindUI.text(buttons[2], "Quadrat") ~= nil, "test_set_language: option labels are localized")
+    assert(FindUI.text(buttons[2], "Квадрат") ~= nil, "test_set_language: option labels are localized")
   end
 
   print("  All icon settings shape tests passed")

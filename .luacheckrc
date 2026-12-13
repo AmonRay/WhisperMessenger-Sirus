@@ -45,6 +45,7 @@ globals = {
 
 -- Globals the addon READS (WoW API surface used by this addon)
 read_globals = {
+  "WeakAuras",
   -- Lua 5.1 extras provided by WoW
   "wipe",
   "tinsert",

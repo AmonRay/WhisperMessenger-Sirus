@@ -70,15 +70,15 @@ return function()
 
   do
     local settings = create(factory, parent, {}, {})
-    settings.setLanguage("deDE")
-    local translated = Localization.Text(LABEL, "deDE")
-    assert(translated ~= LABEL, "the German catalog translates the label")
+    settings.setLanguage("ruRU")
+    local translated = Localization.Text(LABEL, "ruRU")
+    assert(translated ~= LABEL, "the Russian catalog translates the label")
     assert(FindUI.text(settings.frame, translated) ~= nil, "toggle label follows the interface language")
   end
 
   -- test_tooltip_is_translated
 
   do
-    assert(Localization.Text(TOOLTIP, "deDE") ~= TOOLTIP, "the German catalog translates the tooltip")
+    assert(Localization.Text(TOOLTIP, "ruRU") ~= TOOLTIP, "the Russian catalog translates the tooltip")
   end
 end

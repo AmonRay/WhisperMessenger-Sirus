@@ -1,7 +1,7 @@
 -- Every shipped catalog translates the same keys (English keys are the
 -- source strings, so there is no enUS catalog) and keeps each key's format
 -- slots (%s, %d, ...) in the same count and order.
-local LOCALES = { "deDE", "esES", "esMX", "frFR", "itIT", "koKR", "ptBR", "ruRU", "zhCN", "zhTW" }
+local LOCALES = { "ruRU" }
 local INVITE_TOOLTIP_KEY = "Shows an (Invite to WM) link in the chat header. Clicking it whispers that player a short message about this addon."
 local TOOLTIP_KEY = "The floating button opens a narrow chat list attached to it. Click a chat to slide into it."
 local REPLY_PLACEHOLDER_KEY = "Reply…"

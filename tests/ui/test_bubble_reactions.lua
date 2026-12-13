@@ -374,7 +374,7 @@ return function()
 
   -- Custom picker preserves a labeled Copy Text action.
   ManualCopyCapture.With(function(copied)
-    Localization.Configure({ language = "deDE" })
+    Localization.Configure({ language = "ruRU" })
     local parent = factory.CreateFrame("Frame", nil, uiParent)
     parent:SetSize(400, 600)
     local bubble = BubbleFrame.CreateBubble(factory, parent, {
@@ -392,7 +392,7 @@ return function()
     bubble.frame.scripts.OnMouseDown(bubble.frame, "RightButton")
     bubble.frame.scripts.OnMouseUp(bubble.frame, "RightButton")
     local picker = ReactionPicker.GetFrame()
-    assert(picker._copyLabel:GetText() == "Text kopieren", "picker should localize Copy text through current catalog")
+    assert(picker._copyLabel:GetText() == "Копировать текст", "picker should localize Copy text through current catalog")
     picker._copyButton.scripts.OnClick(picker._copyButton)
     assert(copied.text == "copy this reaction target", "Copy Text should open the manual copy popup with the text")
     assert(picker.shown == false, "Copy Text should dismiss picker")

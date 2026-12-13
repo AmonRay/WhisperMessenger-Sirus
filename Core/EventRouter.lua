@@ -4,6 +4,7 @@ if type(ns) ~= "table" then
 end
 
 local Store = ns.ConversationStore or require("WhisperMessenger.Model.ConversationStore")
+local PlainText = ns.PlainText or require("WhisperMessenger.Util.PlainText")
 local Availability = ns.Availability or require("WhisperMessenger.Transport.Availability")
 local PendingOutgoing = ns.EventRouterPendingOutgoing or require("WhisperMessenger.Core.EventRouter.PendingOutgoing")
 local SecretString = ns.GroupChatIngestSecretString or require("WhisperMessenger.Core.Ingest.GroupChatIngest.SecretString")
@@ -61,6 +62,10 @@ local function handleAvailabilityResponse(state, payload)
 end
 
 local function handleWhisperEvent(state, eventName, payload)
+  local incoming = eventName == "CHAT_MSG_WHISPER" or eventName == "CHAT_MSG_BN_WHISPER"
+  if incoming and not PlainText.HasContent(payload.text) then
+    return nil
+  end
   local contact, conversationKey = buildConversationContact(state, payload)
   if conversationKey == nil then
     return nil
@@ -72,7 +77,7 @@ local function handleWhisperEvent(state, eventName, payload)
   local isActive = isOpen(state, conversationKey)
   local sentAt = payload.replayedAt or state.now()
 
-  if eventName == "CHAT_MSG_WHISPER" or eventName == "CHAT_MSG_BN_WHISPER" then
+  if incoming then
     return IncomingWhisper.Handle(state, eventName, payload, contact, conversationKey, isActive, sentAt, mergeEntry, opensNewChat)
   elseif eventName == "CHAT_MSG_WHISPER_INFORM" or eventName == "CHAT_MSG_BN_WHISPER_INFORM" then
     return OutgoingWhisper.Handle(state, payload, contact, conversationKey, sentAt, mergeEntry)

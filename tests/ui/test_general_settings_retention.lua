@@ -243,9 +243,9 @@ return function()
   -- test_set_language_translates_label_and_choices
   do
     local settings = create(factory, parent, { messageMaxAge = DAY }, {})
-    settings.setLanguage("deDE")
-    local germanLabel = Localization.Text(LABEL, "deDE")
-    assert(germanLabel ~= LABEL, "German catalog should translate the retention label")
-    assert(closedLabel(settings, germanLabel) == Localization.Text("1 day", "deDE"), "closed dropdown should show the German choice")
+    settings.setLanguage("ruRU")
+    local russianLabel = Localization.Text(LABEL, "ruRU")
+    assert(russianLabel ~= LABEL, "Russian catalog should translate the retention label")
+    assert(closedLabel(settings, russianLabel) == Localization.Text("1 day", "ruRU"), "closed dropdown should show the Russian choice")
   end
 end

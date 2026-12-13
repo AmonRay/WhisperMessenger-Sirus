@@ -11,7 +11,7 @@ return function()
   assert(defaults[4] == "Sorry, busy right now — will reply soon", "busy default reply")
 
   -- test_defaults_are_localized
-  Localization.Configure({ language = "deDE" })
+  Localization.Configure({ language = "ruRU" })
   assert(QuickReplies.List(nil)[1] ~= "One sec", "defaults follow the interface language")
   Localization.Configure({ language = "enUS" })
 

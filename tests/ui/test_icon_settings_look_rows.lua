@@ -205,24 +205,24 @@ return function()
   -- test_set_language_relocalizes_the_border_rows
 
   do
-    local German = require("WhisperMessenger.Locale.deDE")
+    local Russian = require("WhisperMessenger.Locale.ruRU")
     local name = "test_set_language_relocalizes_the_border_rows"
-    assert(German["Show border"], name .. ": deDE has no 'Show border'")
-    assert(German["Color border with theme"], name .. ": deDE has no 'Color border with theme'")
-    assert(German["Button background"], name .. ": deDE has no 'Button background'")
-    assert(German["Only with Show border on."], name .. ": deDE has no border reason")
+    assert(Russian["Show border"], name .. ": ruRU has no 'Show border'")
+    assert(Russian["Color border with theme"], name .. ": ruRU has no 'Color border with theme'")
+    assert(Russian["Button background"], name .. ": ruRU has no 'Button background'")
+    assert(Russian["Only with Show border on."], name .. ": ruRU has no border reason")
 
     local frame, rows = build({ iconBorder = false })
-    Localization.Configure({ language = "deDE" })
+    Localization.Configure({ language = "ruRU" })
     rows.setLanguage()
     local found = {
-      FindUI.text(frame, German["Show border"]),
-      FindUI.text(frame, German["Color border with theme"]),
-      FindUI.text(frame, German["Button background"]),
+      FindUI.text(frame, Russian["Show border"]),
+      FindUI.text(frame, Russian["Color border with theme"]),
+      FindUI.text(frame, Russian["Button background"]),
     }
     local reason = hover(FindUI.disabledCover(rows.borderThemedToggle.row))
     Localization.Configure({ language = "enUS" })
     assert(found[1] and found[2] and found[3], name .. ": translated labels found")
-    assert(reason == German["Only with Show border on."], name .. ": reason, got " .. tostring(reason))
+    assert(reason == Russian["Only with Show border on."], name .. ": reason, got " .. tostring(reason))
   end
 end

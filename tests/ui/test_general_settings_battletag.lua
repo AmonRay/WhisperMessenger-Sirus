@@ -67,9 +67,9 @@ return function()
 
   do
     local settings = create(factory, parent, {}, {})
-    settings.setLanguage("deDE")
-    local translated = Localization.Text(LABEL, "deDE")
-    assert(translated ~= LABEL, "the German catalog translates the label")
+    settings.setLanguage("ruRU")
+    local translated = Localization.Text(LABEL, "ruRU")
+    assert(translated ~= LABEL, "the Russian catalog translates the label")
     assert(FindUI.text(settings.frame, translated) ~= nil, "toggle label follows the interface language")
   end
 
@@ -77,6 +77,6 @@ return function()
 
   do
     local tooltip = "Shows Battle.net friends without the #1234 part of their BattleTag. Two friends with the same name keep their numbers."
-    assert(Localization.Text(tooltip, "deDE") ~= tooltip, "the German catalog translates the clash-aware tooltip")
+    assert(Localization.Text(tooltip, "ruRU") ~= tooltip, "the Russian catalog translates the clash-aware tooltip")
   end
 end

@@ -152,15 +152,15 @@ return function()
   do
     local result = build({ muteAllSounds = true })
     local cover = whisperCover(result)
-    Localization.Configure({ language = "deDE" })
+    Localization.Configure({ language = "ruRU" })
     local ok, shown = pcall(function()
       result.setLanguage()
       return hover(cover)
     end)
     Localization.Configure({ language = "enUS" })
     assert(ok, shown)
-    local expected = Localization.Text(REASON, "deDE")
-    assert(expected ~= REASON, "deDE has its own reason text")
+    local expected = Localization.Text(REASON, "ruRU")
+    assert(expected ~= REASON, "ruRU has its own reason text")
     assert(shown == expected, "hover reason follows the new language, got " .. tostring(shown))
   end
 end

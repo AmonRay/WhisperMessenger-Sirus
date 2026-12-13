@@ -73,12 +73,12 @@ return function()
   -- test_set_language_translates_help_block
   do
     local result = create()
-    Localization.Configure({ language = "deDE" })
+    Localization.Configure({ language = "ruRU" })
     result.setLanguage()
-    assert(Localization.Text(HELP_TITLE) ~= HELP_TITLE, "help title has a German translation")
+    assert(Localization.Text(HELP_TITLE) ~= HELP_TITLE, "help title has a Russian translation")
     assert(FindUI.text(result.frame, Localization.Text(HELP_TITLE)) ~= nil, "help title switches language")
     for _, line in ipairs(HELP_LINES) do
-      assert(Localization.Text(line) ~= line, "help line has a German translation: " .. line)
+      assert(Localization.Text(line) ~= line, "help line has a Russian translation: " .. line)
       assert(FindUI.text(result.frame, Localization.Text(line)) ~= nil, "help line switches language: " .. line)
     end
     assert(FindUI.text(result.frame, Localization.Text(CLICK_HINT)) ~= nil, "click hint switches language")

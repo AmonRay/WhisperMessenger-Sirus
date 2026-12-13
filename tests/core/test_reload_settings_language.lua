@@ -36,7 +36,7 @@ local function testApply()
   -- test_loaded_language_returns_false_without_prompt
   withPopups(function(popups)
     local settings = {}
-    local handled = LanguageSetting.Apply(settings, "deDE", makeRuntime(), stubLocalization({ deDE = true }))
+    local handled = LanguageSetting.Apply(settings, "enUS", makeRuntime(), stubLocalization({ enUS = true }))
     assert(handled == false, "a loaded language stays with the caller")
     assert(#popups.shown == 0, "a loaded language shows no prompt")
     assert(settings.interfaceLanguage == nil, "Apply saves nothing for a loaded language")
@@ -44,11 +44,11 @@ local function testApply()
 
   -- test_unloaded_language_prompts_and_saves_nothing
   withPopups(function(popups)
-    local settings = { interfaceLanguage = "deDE" }
+    local settings = { interfaceLanguage = "enUS" }
     local handled = LanguageSetting.Apply(settings, "ruRU", makeRuntime(), stubLocalization({}))
     assert(handled == true, "an unloaded language is handled here")
     assert(popups.shown[1] == ReloadPrompt.DIALOG, "an unloaded language shows the prompt")
-    assert(settings.interfaceLanguage == "deDE", "nothing is saved while the prompt is up")
+    assert(settings.interfaceLanguage == "enUS", "nothing is saved while the prompt is up")
     cancel()
   end)
 
@@ -70,7 +70,7 @@ local function testApply()
 
   -- test_accept_saves_pending
   withPopups(function(popups)
-    local settings = { interfaceLanguage = "deDE" }
+    local settings = { interfaceLanguage = "enUS" }
     LanguageSetting.Apply(settings, "ruRU", makeRuntime(), stubLocalization({}))
     accept()
     assert(settings.interfaceLanguage == "ruRU", "accept saves the choice")
@@ -79,12 +79,12 @@ local function testApply()
 
   -- test_cancel_restores_selector
   withPopups(function(popups)
-    local settings = { interfaceLanguage = "deDE" }
+    local settings = { interfaceLanguage = "enUS" }
     local runtime, restored = makeRuntime()
     LanguageSetting.Apply(settings, "ruRU", runtime, stubLocalization({}))
     cancel()
-    assert(restored[1] == "deDE", "cancel shows the saved language again")
-    assert(settings.interfaceLanguage == "deDE", "cancel saves nothing")
+    assert(restored[1] == "enUS", "cancel shows the saved language again")
+    assert(settings.interfaceLanguage == "enUS", "cancel saves nothing")
     assert(popups.reloads == 0, "cancel does not reload")
   end)
 
@@ -98,36 +98,36 @@ local function testApply()
 
   -- test_cancel_without_window_is_safe
   withPopups(function()
-    local settings = { interfaceLanguage = "deDE" }
+    local settings = { interfaceLanguage = "enUS" }
     LanguageSetting.Apply(settings, "ruRU", { store = { config = {} } }, stubLocalization({}))
     cancel()
-    assert(settings.interfaceLanguage == "deDE", "cancel with no window saves nothing")
+    assert(settings.interfaceLanguage == "enUS", "cancel with no window saves nothing")
   end)
 
   -- test_second_unloaded_pick_replaces_pending
   withPopups(function()
-    local settings = { interfaceLanguage = "deDE" }
+    local settings = { interfaceLanguage = "enUS" }
     local localization = stubLocalization({})
     LanguageSetting.Apply(settings, "ruRU", makeRuntime(), localization)
-    LanguageSetting.Apply(settings, "frFR", makeRuntime(), localization)
+    LanguageSetting.Apply(settings, "auto", makeRuntime(), localization)
     accept()
-    assert(settings.interfaceLanguage == "frFR", "accept saves the latest pick")
+    assert(settings.interfaceLanguage == "auto", "accept saves the latest pick")
   end)
 
   -- test_loaded_pick_while_prompt_up_hides_it
   withPopups(function(popups)
-    local settings = { interfaceLanguage = "deDE" }
+    local settings = { interfaceLanguage = "enUS" }
     local localization = stubLocalization({ enUS = true })
     LanguageSetting.Apply(settings, "ruRU", makeRuntime(), localization)
     assert(LanguageSetting.Apply(settings, "enUS", makeRuntime(), localization) == false, "a loaded pick stays live")
     assert(popups.hidden[1] == ReloadPrompt.DIALOG, "a loaded pick closes the prompt")
     accept()
-    assert(settings.interfaceLanguage == "deDE", "accepting the closed prompt saves nothing")
+    assert(settings.interfaceLanguage == "enUS", "accepting the closed prompt saves nothing")
   end)
 
   -- test_loaded_pick_after_cancel_does_not_hide
   withPopups(function(popups)
-    local settings = { interfaceLanguage = "deDE" }
+    local settings = { interfaceLanguage = "enUS" }
     local localization = stubLocalization({ enUS = true })
     LanguageSetting.Apply(settings, "ruRU", makeRuntime(), localization)
     cancel()
@@ -137,7 +137,7 @@ local function testApply()
 
   -- test_loaded_pick_with_no_prompt_does_not_hide
   withPopups(function(popups)
-    LanguageSetting.Apply({}, "deDE", makeRuntime(), stubLocalization({ deDE = true }))
+    LanguageSetting.Apply({}, "enUS", makeRuntime(), stubLocalization({ enUS = true }))
     assert(#popups.hidden == 0, "another setting's prompt may be up, so leave it alone")
   end)
 
@@ -175,55 +175,63 @@ local function testHandler()
 
   -- test_handler_same_effective_language_stays_live
   withPopups(function(popups)
-    local onChange, settings, configured = makeHandler(stubLocalization({ deDE = true }))
-    onChange("interfaceLanguage", "deDE")
-    assert(settings.interfaceLanguage == "deDE", "a loaded language is saved")
-    assert(configured[1] == "deDE", "a loaded language is applied")
+    local onChange, settings, configured = makeHandler(stubLocalization({ enUS = true }))
+    onChange("interfaceLanguage", "enUS")
+    assert(settings.interfaceLanguage == "enUS", "a loaded language is saved")
+    assert(configured[1] == "enUS", "a loaded language is applied")
     assert(#popups.shown == 0, "a loaded language shows no prompt")
   end)
 
   -- test_handler_switch_back_stays_live
   withPopups(function(popups)
     local localization = assert(loadfile("Locale/Localization.lua"))("WhisperMessenger", {
-      Locale_deDE = { Hello = "Hallo" },
       Locale_ruRU = { Hello = "Privet" },
     })
-    localization.Configure({ language = "deDE" })
+    localization.Configure({ language = "ruRU" })
     localization.ReleaseUnusedCatalogs()
 
     local onChange, settings = makeHandler(localization)
     onChange("interfaceLanguage", "enUS")
     assert(localization.Text("Hello") == "Hello", "English applies live")
-    onChange("interfaceLanguage", "deDE")
-    assert(localization.Text("Hello") == "Hallo", "the kept catalog is still there after switching away")
-    assert(settings.interfaceLanguage == "deDE", "switching back saves")
+    onChange("interfaceLanguage", "ruRU")
+    assert(localization.Text("Hello") == "Privet", "the kept catalog is still there after switching away")
+    assert(settings.interfaceLanguage == "ruRU", "switching back saves")
     assert(#popups.shown == 0, "switching back shows no prompt")
   end)
 
   -- test_handler_real_catalogs_under_auto_client_locale
   withPopups(function(popups)
     local localization = assert(loadfile("Locale/Localization.lua"))("WhisperMessenger", {
-      Locale_deDE = { Hello = "Hallo" },
       Locale_ruRU = { Hello = "Privet" },
     })
     localization.Configure({
       language = "auto",
       getLocale = function()
-        return "deDE"
+        return "ruRU"
       end,
     })
     localization.ReleaseUnusedCatalogs()
-    assert(localization.Text("Hello") == "Hallo", "auto keeps the client's language")
+    assert(localization.Text("Hello") == "Privet", "auto keeps the client's language")
 
     local onChange, settings = makeHandler(localization)
-    onChange("interfaceLanguage", "deDE")
-    assert(settings.interfaceLanguage == "deDE", "the client's language saves live")
+    onChange("interfaceLanguage", "ruRU")
+    assert(settings.interfaceLanguage == "ruRU", "the client's language saves live")
     onChange("interfaceLanguage", "auto")
     assert(settings.interfaceLanguage == "auto", "auto saves live when it means a loaded language")
-    assert(#popups.shown == 0, "no prompt so far")
+    assert(#popups.shown == 0, "switching to auto needs no prompt")
+  end)
+
+  withPopups(function(popups)
+    local localization = assert(loadfile("Locale/Localization.lua"))("WhisperMessenger", {
+      Locale_ruRU = { Hello = "Privet" },
+    })
+    localization.Configure({ language = "enUS" })
+    localization.ReleaseUnusedCatalogs()
+    local onChange, settings = makeHandler(localization)
+    settings.interfaceLanguage = "enUS"
     onChange("interfaceLanguage", "ruRU")
     assert(popups.shown[1] == ReloadPrompt.DIALOG, "a released language prompts")
-    assert(settings.interfaceLanguage == "auto", "a released language isn't saved")
+    assert(settings.interfaceLanguage == "enUS", "a released language isn't saved")
     cancel()
   end)
 end
