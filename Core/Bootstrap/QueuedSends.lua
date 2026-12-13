@@ -47,15 +47,23 @@ end
 -- to send after a relog.
 local function payloadFor(runtime, conversationKey, message)
   local conversation = Store.Find(runtime and runtime.store or nil, conversationKey)
-  local displayName = message.playerName or (conversation and conversation.displayName) or message.target
+  if not OutgoingDelivery.FindIndex(conversation, message) then
+    return nil
+  end
+  local displayName = message.playerName or conversation.displayName or message.target
+  local target = message.target or displayName
+  local channel = message.channel or conversation.channel
+  if (channel == nil or channel == "WOW") and (target == nil or target == "") then
+    return nil
+  end
   return {
     conversationKey = conversationKey,
-    target = message.target or displayName,
+    target = target,
     displayName = displayName,
-    channel = message.channel,
-    bnetAccountID = message.bnetAccountID or (conversation and conversation.bnetAccountID),
-    guid = message.guid or (conversation and conversation.guid),
-    gameAccountName = message.gameAccountName or (conversation and conversation.gameAccountName),
+    channel = channel,
+    bnetAccountID = message.bnetAccountID or conversation.bnetAccountID,
+    guid = message.guid or conversation.guid,
+    gameAccountName = message.gameAccountName or conversation.gameAccountName,
     text = message.text,
     replyTo = message.replyTo,
   }
@@ -64,7 +72,7 @@ end
 -- Sends an unsent message's original text to its original target.
 local function resend(runtime, conversationKey, message, sendHandler, refreshWindow)
   local payload = payloadFor(runtime, conversationKey, message)
-  if (payload.channel == nil or payload.channel == "WOW") and (payload.target == nil or payload.target == "") then
+  if not payload then
     refreshWindow()
     return false
   end
@@ -88,14 +96,11 @@ end
 -- Sends a sent message's text again as a new message; the original stays in
 -- history. `send` is the window's send path (group routing included).
 function QueuedSends.Repeat(runtime, conversationKey, message, send)
-  if type(message) ~= "table" or conversationKey == nil or type(send) ~= "function" then
-    return false
-  end
-  if type(message.text) ~= "string" or message.text == "" then
+  if not OutgoingDelivery.CanRepeat(message) or conversationKey == nil or type(send) ~= "function" then
     return false
   end
   local payload = payloadFor(runtime, conversationKey, message)
-  if (payload.channel == nil or payload.channel == "WOW") and (payload.target == nil or payload.target == "") then
+  if not payload then
     return false
   end
   return send(payload) == true

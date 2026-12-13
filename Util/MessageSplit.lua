@@ -94,10 +94,14 @@ end
 -- Calls emit(first, last, join) for each part's byte range.
 local function pack(text, partBytes, emit)
   local length = #text
+  local indent = find(text, "^%s+", 1)
   local partStart = 1
+  if indent and indent < length and unitEnd(text, indent + 1) > partBytes then
+    partStart = indent + 1
+  end
   local join
   local lastSpaceStart, lastSpaceEnd
-  local index = 1
+  local index = partStart
 
   local function emitPart(last, nextStart, nextJoin)
     emit(partStart, last, join)

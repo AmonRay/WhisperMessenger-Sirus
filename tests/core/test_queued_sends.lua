@@ -147,6 +147,24 @@ return function()
     assert(calls[1].guid == "Player-1", "chat identity travels with it")
   end
 
+  do
+    local runtime, queued, failed = newRuntime()
+    local calls = {}
+    local handler = fakeSendHandler(true, calls)
+    assert(QueuedSends.HandleAction(runtime, KEY, failed, "retry", handler, refresh))
+    assert(not QueuedSends.HandleAction(runtime, KEY, failed, "retry", handler, refresh), "retry already consumed")
+    assert(#calls == 1)
+    local function unexpectedSend()
+      error("stale or unsent message reached the send path")
+    end
+    assert(not QueuedSends.Repeat(runtime, KEY, queued, unexpectedSend))
+    queued.delivery, queued.playerName, queued.target = nil, nil, nil
+    runtime.store.conversations.other = { messages = {}, displayName = "Other" }
+    assert(not QueuedSends.Repeat(runtime, "other", queued, unexpectedSend))
+    queued.direction = "in"
+    assert(not QueuedSends.Repeat(runtime, KEY, queued, unexpectedSend))
+  end
+
   -- test_repeat_after_relog_uses_the_conversation_target
   do
     local runtime, _, failed = newRuntime()
@@ -160,6 +178,19 @@ return function()
       return true
     end)
     assert(sent == true and #calls == 1 and calls[1].target == "Thrall", "repeat finds the recipient")
+  end
+
+  do
+    local runtime, _, line, conversation = newRuntime()
+    conversation.channel, conversation.bnetAccountID = "BN", 42
+    line.delivery, line.channel, line.playerName, line.target = nil, nil, nil, nil
+    assert(
+      QueuedSends.Repeat(runtime, KEY, line, function(payload)
+        assert(payload.channel == "BN" and payload.bnetAccountID == 42)
+        return true
+      end),
+      "repeat a compacted line through the original channel"
+    )
   end
 
   -- test_repeat_without_any_target_does_not_call_the_chat

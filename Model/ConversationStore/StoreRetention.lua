@@ -105,6 +105,9 @@ end
 
 -- Runs after every append to conversation `key`.
 function StoreRetention.AfterAppend(state, key, conversation, message)
+  if state.wireIdIndex and message.wireId then
+    state.wireIdIndex:record(message.wireId)
+  end
   local now = type(state.now) == "function" and state.now() or message.sentAt
   Retention.TrimMessages(conversation.messages, state.config.maxMessagesPerConversation)
 

@@ -30,6 +30,45 @@ local function third()
 end
 
 return function()
+  do
+    local other = { kind = "user", direction = "out", text = "my reply" }
+    local c = conversation({ first(), other, second() })
+    c.lastPreview = "two"
+    c.lastIncomingPreview = "two"
+    MessageParts.Merge(c, "abc1", "in")
+    assert(c.lastPreview == "my reply" and c.lastIncomingPreview == "one two", "outgoing reply is not the last incoming whisper")
+  end
+
+  do
+    local other = { kind = "user", direction = "in", text = "their reply" }
+    local c = conversation({ part("one", 1, nil, { direction = "out" }), other, part("two", 2, " ", { direction = "out" }) }, 1)
+    c.lastPreview = "two"
+    c.lastIncomingPreview = "their reply"
+    MessageParts.Merge(c, "abc1", "out")
+    assert(c.lastPreview == "their reply" and c.lastIncomingPreview == "their reply", "outgoing fragments must not hide an incoming reply")
+  end
+
+  do
+    local c = conversation({ first(), second() })
+    c.lastPreview, c.lastIncomingPreview = "reaction", "reaction"
+    c.lastActivityAt, c.lastIncomingAt = 101, 101
+    MessageParts.Merge(c, "abc1", "in")
+    assert(c.lastPreview == "reaction" and c.lastIncomingPreview == "reaction", "a newer reaction outside history must keep its preview")
+  end
+
+  do
+    local other = { kind = "user", direction = "in", text = "other", playerName = "Jaina", sentAt = 101, lineID = 2 }
+    local c = conversation({ first(), other, part("two", 2, " ", { partCount = 2 }) })
+    c.lastIncomingSender = "Arthas"
+    c.lastPreview = "two"
+    c.lastIncomingPreview = "two"
+    MessageParts.Merge(c, "abc1", "in")
+    assert(c.lastPreview == "other" and c.lastIncomingPreview == "other", "a removed fragment must not remain in either preview")
+    assert(c.lastIncomingSender == "Jaina", "the preview keeps its own sender")
+    assert(c.lastIncomingAt == 101 and c.lastActivityAt == 101, "the preview keeps its own timestamp")
+    assert(c.lastIncomingLineID == 2 and c.lastActivityLineID == 2, "the preview keeps its own line ID")
+  end
+
   -- test_merge_in_order_leaves_one_message_with_the_full_text
   do
     local c = conversation({ first(), second(), third() })

@@ -76,7 +76,7 @@ local function build(overrides)
       return overrides.openResult ~= false
     end,
   })
-  return reply, log, sent, accountState
+  return reply, log, sent, accountState, runtime
 end
 
 local function count(log, entry)
@@ -246,6 +246,24 @@ return function()
   test_open_reports_false_when_the_chat_does_not_open()
   test_open_without_key_returns_false_without_draft()
   test_save_draft_writes_meta_key()
+  do
+    local reply, log, _, _, runtime = build()
+    local input = "previous"
+    runtime.activeConversationKey = WOW.conversationKey
+    runtime.window = {
+      composer = {
+        loadDraft = function(text)
+          input = text
+        end,
+      },
+    }
+    reply.saveDraft(metaFor(BN), "another chat")
+    assert(input == "previous", "keep the active chat's text")
+    reply.saveDraft(metaFor(WOW), "   ")
+    assert(input == "previous" and #log == 1, "blank preview must preserve a draft")
+    assert(reply.open(metaFor(WOW), "from preview"))
+    assert(input == "from preview", "opening the same contact must update the hidden composer")
+  end
   test_is_enabled_reads_the_live_setting()
   test_lock_reason_text_is_localized()
   test_quick_reply_routes_to_the_runtime_functions()

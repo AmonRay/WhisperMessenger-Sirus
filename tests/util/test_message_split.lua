@@ -69,6 +69,13 @@ return function()
   -- test_leading_whitespace_is_never_an_empty_part
   assertParts(MessageSplit.Split("  " .. string.rep("b", 10), 6), { "  bbbb", "bbbbbb" }, "leading whitespace")
 
+  local padded = MessageSplit.Split("  \t " .. link .. "   text", #link)
+  assertParts(padded, { link, "text" }, "no standalone whitespace before an indivisible link")
+  assert(padded[1].join == nil and padded[2].join == " ")
+  assert(MessageSplit.Count("  \t " .. link .. "   text", #link) == #padded)
+  assertParts(MessageSplit.Split("    " .. link .. " x", #link + 4), { "    " .. link, "x" }, "keep a fitting indent")
+  assertParts(MessageSplit.Split(" Привет   мир " .. link, #link), { " Привет   мир", link }, "keep interior spaces")
+
   -- test_colour_run_may_span_parts
   assertParts(MessageSplit.Split("|cffff0000aaaa bbbb cccc|r", 20), { "|cffff0000aaaa bbbb", "cccc|r" }, "colour run")
 

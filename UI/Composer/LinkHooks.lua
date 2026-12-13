@@ -146,6 +146,14 @@ local function findInputForInsertion(allowVisibleWithoutFocus)
   return nil
 end
 
+local function replaceAtCursor(input, text, cursor, removeBytes, replacement)
+  local start = cursor - removeBytes
+  input:SetText(string.sub(text, 1, start) .. replacement .. string.sub(text, cursor + 1))
+  if type(input.SetCursorPosition) == "function" then
+    pcall(input.SetCursorPosition, input, start + #replacement)
+  end
+end
+
 local function tryInsertLink(link, options)
   if link == nil then
     return false
@@ -178,31 +186,29 @@ local function tryInsertLink(link, options)
   lastInsertFrameTime = now
 
   local before = type(input.GetText) == "function" and input:GetText() or nil
-  local function endsWith(text, tail)
-    return tail ~= "" and type(text) == "string" and string.sub(text, -#tail) == tail
+  local cursor = type(input.GetCursorPosition) == "function" and input:GetCursorPosition() or nil
+  if type(before) == "string" and (type(cursor) ~= "number" or cursor < 0 or cursor > #before) then
+    cursor = #before
+  end
+  local function endsAtCursor(tail)
+    return type(before) == "string" and tail ~= "" and cursor >= #tail and string.sub(before, cursor - #tail + 1, cursor) == tail
   end
   -- The game's own insert runs on the same box once the composer answers as
   -- the active chat window (see activeWindowReplacement), so a second copy
   -- would land twice. Classic sends plain "[Name (id)]" quest text, which the
   -- rewrite above turned into a hyperlink: replace it rather than add to it.
-  if endsWith(before, insertable) then
+  if endsAtCursor(insertable) then
     return true
   end
-  if link ~= insertable and endsWith(before, link) and type(input.SetText) == "function" then
-    input:SetText(string.sub(before, 1, #before - #link) .. insertable)
+  if link ~= insertable and endsAtCursor(link) and type(input.SetText) == "function" then
+    replaceAtCursor(input, before, cursor, #link, insertable)
     return true
   end
   input:Insert(insertable)
   -- A client whose EditBox:Insert leaves the text alone (seen on 3.3.5a with a
   -- focused custom box) would silently swallow the shift-click.
-  if before ~= nil and input:GetText() == before then
-    local combined = before .. insertable
-    if type(input.SetText) == "function" then
-      input:SetText(combined)
-      if type(input.SetCursorPosition) == "function" then
-        pcall(input.SetCursorPosition, input, #combined)
-      end
-    end
+  if type(before) == "string" and input:GetText() == before and type(input.SetText) == "function" then
+    replaceAtCursor(input, before, cursor, 0, insertable)
   end
   return true
 end
@@ -341,7 +347,7 @@ function LinkHooks.InsertPlayerName(name, fromWindow)
 end
 
 function LinkHooks.InsertClickedPlayerName(link)
-  if not ChatLinkSources.IsChatLinkClick() then
+  if not ChatLinkSources.IsChatLinkClick() or blizzardChatBoxActive() then
     return false
   end
   return LinkHooks.InsertPlayerName(playerNameFromLink(link))
@@ -384,7 +390,7 @@ local function registerLinkHooks()
 
   -- SetItemRef: handles clicking hyperlinks inside chat bubbles / transcript.
   safeHookGlobal("SetItemRef", function(link, text)
-    if isSuspended() then
+    if isSuspended() or not ChatLinkSources.IsChatLinkClick() or blizzardChatBoxActive() then
       return
     end
     -- Our own frames hand Blizzard's click handler an encoded player link; the
@@ -407,8 +413,8 @@ local function registerLinkHooks()
     -- sent |Hplayer link ("Invalid escape code in chat message").
     local playerName = playerNameFromLink(link)
     if isBattleNetPlayerLink(link) or isPlayerLink(link) then
-      if playerName ~= nil and ChatLinkSources.IsChatLinkClick() then
-        insertFromBlizzard(playerName, "SetItemRef")
+      if playerName ~= nil then
+        tryInsertLink(playerName, { allowVisibleWithoutFocus = false })
       end
       return
     end

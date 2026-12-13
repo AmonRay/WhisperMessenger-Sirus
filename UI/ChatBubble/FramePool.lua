@@ -168,6 +168,8 @@ local function clearBindingState(frame)
   frame._wmOnReact = nil
   frame._wmCanReact = nil
   frame._wmOnReply = nil
+  frame._wmOnResend = nil
+  frame._wmCanResend = nil
   frame._wmCanReply = nil
   frame._wmOnIgnoreSender = nil
   frame._wmCanIgnoreSender = nil
@@ -182,6 +184,7 @@ local function clearBindingState(frame)
     menuOptions.onReact = nil
     menuOptions.canReact = nil
     menuOptions.onReply = nil
+    menuOptions.onResend = nil
     menuOptions.onIgnoreSender = nil
     menuOptions.factory = nil
   end

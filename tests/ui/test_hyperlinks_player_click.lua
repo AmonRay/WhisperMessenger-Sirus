@@ -54,6 +54,17 @@ return function()
     assert(#env.inserts == 0, "an unfocused composer must not receive the name")
   end
 
+  do
+    reset(false, true)
+    env.Fire(input, "OnEditFocusGained")
+    env.Fire(input, "OnEditFocusLost")
+    env.blizzardActiveWindow = {}
+    Hyperlinks.HandleClick(playerLink, playerText, "LeftButton", {})
+    assert(#chatShowCalls == 1 and #env.inserts == 0, "the native chat owns a shift-clicked name while it is active")
+    env.blizzardActiveWindow = nil
+    env.Fire(input, "OnHide")
+  end
+
   -- test_plain_player_click_opens_whisper_through_blizzard
   do
     reset(true, false)

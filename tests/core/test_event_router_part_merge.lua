@@ -41,6 +41,73 @@ local function messages(state)
 end
 
 return function()
+  do
+    local state = newState()
+    whisper(state, "one", 1)
+    Store.MarkRead(state.store, KEY)
+    clock = 114
+    whisper(state, "two", 2)
+    addon(state, Protocol.EncodeIdentity("abc1", "one"))
+    addon(state, MessageParts.EncodeManifest("abc1", { PARTS[1], PARTS[2] }))
+    local chat = state.store.conversations[KEY]
+    assert(chat.unreadCount == 1, "an unread continuation must remain unread after merging into a read line")
+    assert(chat.lastIncomingAt == 114 and chat.lastActivityAt == 114, "a late continuation must keep its arrival time")
+    assert(chat.lastIncomingLineID == 2 and chat.lastActivityLineID == 2, "the completion must keep its line ID")
+  end
+
+  do
+    local state = newState()
+    whisper(state, "one", 1)
+    clock = 101
+    whisper(state, "other", 2)
+    clock = 102
+    whisper(state, "two", 3)
+    addon(state, Protocol.EncodeIdentity("abc1", "one"))
+    addon(state, MessageParts.EncodeManifest("abc1", { PARTS[1], PARTS[2] }))
+    local chat = state.store.conversations[KEY]
+    assert(chat.lastIncomingAt == 101 and chat.lastActivityAt == 101, "the remaining line owns both preview times")
+    assert(chat.lastIncomingLineID == 2 and chat.lastActivityLineID == 2, "the remaining line owns both preview IDs")
+  end
+
+  do
+    local state = newState()
+    local parts = { PARTS[1], PARTS[2], { text = "three", join = "" } }
+    whisper(state, "one", 1)
+    whisper(state, "three", 3)
+    whisper(state, "two", 2)
+    addon(state, MessageParts.EncodeManifest("abc1", parts))
+    addon(state, Protocol.EncodeIdentity("abc1", "one"))
+    assert(messages(state)[1].text == "one twothree", "late identity must preserve each part's own separator")
+  end
+
+  do
+    local state = newState()
+    local parts = { PARTS[1], PARTS[2], { text = "two", join = "" } }
+    whisper(state, "one", 1)
+    whisper(state, "two", 2)
+    whisper(state, "two", 3)
+    addon(state, MessageParts.EncodeManifest("abc1", parts))
+    addon(state, Protocol.EncodeIdentity("abc1", "one"))
+    local chat = state.store.conversations[KEY]
+    assert(#chat.messages == 1 and chat.messages[1].text == "one twotwo", "equal parts are distinct positions")
+    assert(chat.messages[1].parts == nil, "equal parts must complete the assembly")
+    assert(chat.lastPreview == "one twotwo" and chat.lastIncomingPreview == "one twotwo", "previews must include the first part")
+  end
+
+  do
+    local state = newState()
+    local parts = { PARTS[1], PARTS[2], PARTS[3], { text = "four", join = " " } }
+    whisper(state, "one", 1)
+    whisper(state, "two", 2)
+    whisper(state, "four", 4)
+    addon(state, MessageParts.EncodeManifest("abc1", parts))
+    addon(state, Protocol.EncodeIdentity("abc1", "one"))
+    whisper(state, "three", 3)
+    local chat = state.store.conversations[KEY]
+    assert(#chat.messages == 1 and chat.messages[1].text == "one two three four", "late part in the wrong slot: " .. chat.messages[1].text)
+    assert(chat.messages[1].parts == nil and chat.unreadCount == 1, "completed message must have no pending parts")
+  end
+
   -- test_parts_stored_after_their_metadata_merge_on_arrival
   do
     local state = newState()

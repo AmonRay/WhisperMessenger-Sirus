@@ -29,8 +29,9 @@ return function()
     delivery = "failed",
     replyTo = { id = "1", wireId = "w1", direction = "in", author = "Arthas-Area52", snippet = "you coming?" },
   }
+  local outgoing = { id = "3", direction = "out", kind = "user", text = "earlier", sentAt = 15 }
   local conversations = {
-    [ARTHAS] = { displayName = "Arthas-Area52", channel = "WOW", lastActivityAt = 20, messages = { incoming, failed } },
+    [ARTHAS] = { displayName = "Arthas-Area52", channel = "WOW", lastActivityAt = 20, messages = { incoming, outgoing, failed } },
     [JAINA] = { displayName = "Jaina-Proudmoore", channel = "WOW", lastActivityAt = 10, messages = {} },
   }
   local sent, actions = {}, {}
@@ -76,4 +77,17 @@ return function()
   assert(actions[1].action == "retry" and actions[1].message == failed, "retry reaches the window callback")
   assert(window.composer.input:GetText() == "", "composer left alone")
   assert(replyStrip(window) == nil, "no reply strip reopened")
+
+  local transcript = window.conversation.transcript
+  assert(transcript.canResend(outgoing))
+  transcript.onResend(outgoing)
+  assert(#actions == 2 and actions[2].action == "resend" and actions[2].contact.conversationKey == ARTHAS)
+  local repeatMessage, reply, retry = transcript.onResend, transcript.onReply, transcript.onMessageAction
+  window.contacts.rows[2].scripts.OnClick()
+  repeatMessage(outgoing)
+  retry(failed, "retry")
+  reply(incoming)
+  assert(#actions == 2, "stale actions cannot target the next contact")
+  assert(replyStrip(window) == nil, "no quote from the previous chat")
+  assert(not transcript.canResend(failed), "failed messages have a separate retry action")
 end
