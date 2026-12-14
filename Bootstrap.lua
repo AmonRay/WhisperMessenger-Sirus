@@ -99,6 +99,9 @@ function Bootstrap.Initialize(factory, options)
   if accountState.settings.showGroupChats == nil then
     accountState.settings.showGroupChats = true
   end
+  if accountState.settings.autoOpenOutgoing == nil then
+    accountState.settings.autoOpenOutgoing = true
+  end
   -- Brand-new installs start on the default HUD and theme (Modern with
   -- Azeroth on Retail and Forever) with whispers hidden from default chat.
   -- Upgraders keep what they had.
