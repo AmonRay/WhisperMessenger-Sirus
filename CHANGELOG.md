@@ -1,6 +1,6 @@
 # Changelog
 
-All releases: **2.1.x (current)**
+All releases: **2.2.x (current)**
 
 ## [Unreleased]
 
