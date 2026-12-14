@@ -85,7 +85,7 @@ jobs:
           fi
           {
             echo
-            echo "Unpack into \`World of Warcraft/Interface/AddOns\` - the archive contains a single \`WhisperMessenger\` folder."
+            echo "Распакуйте в \`World of Warcraft/Interface/AddOns\`: в архиве одна папка \`WhisperMessenger\`."
           } >> release-notes.md
           if [ "${{ steps.ver.outputs.exists }}" = "true" ]; then
             gh release upload "$TAG" "${{ steps.pkg.outputs.zip_path }}" --clobber
