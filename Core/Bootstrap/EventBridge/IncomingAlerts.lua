@@ -32,7 +32,7 @@ function IncomingAlerts.PlayRequestSound(settings)
   if isMuted(settings) then
     return
   end
-  SoundPlayer.PlayKey(settings.requestSound or IncomingAlerts.REQUEST_SOUND_DEFAULT)
+  SoundPlayer.PlayKey(settings.requestSound or IncomingAlerts.REQUEST_SOUND_DEFAULT, settings.soundChannel)
 end
 
 -- The notification sound alone, when the player turned it on. A mention
@@ -42,7 +42,7 @@ function IncomingAlerts.PlaySound(settings, kind)
     return
   end
   if kind == "mention" then
-    SoundPlayer.PlayKey(settings.mentionSound or settings.notificationSound or SoundPlayer.DEFAULT_SOUND_KEY)
+    SoundPlayer.PlayKey(settings.mentionSound or settings.notificationSound or SoundPlayer.DEFAULT_SOUND_KEY, settings.soundChannel)
   else
     SoundPlayer.Play(settings)
   end
@@ -51,7 +51,7 @@ end
 -- A whisper sent from the window, when the player turned its sound on.
 function IncomingAlerts.PlaySentSound(settings)
   if type(settings) == "table" and settings.playSoundOnSend == true and not isMuted(settings) then
-    SoundPlayer.PlayKey(settings.sentSound or IncomingAlerts.SENT_SOUND_DEFAULT)
+    SoundPlayer.PlayKey(settings.sentSound or IncomingAlerts.SENT_SOUND_DEFAULT, settings.soundChannel)
   end
 end
 

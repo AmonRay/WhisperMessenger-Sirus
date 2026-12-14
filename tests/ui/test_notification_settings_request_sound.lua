@@ -40,9 +40,8 @@ return function()
     local result, changes = build()
     FindUI.click(FindUI.toggle(result.frame, TOGGLE_LABEL))
     assert(changes.playSoundOnRequest == true, "clicking the toggle saves playSoundOnRequest=true")
-    local options = FindUI.dropdownOptions(FindUI.byLabel(result.frame, SELECTOR_LABEL))
-    FindUI.click(options[3])
-    assert(changes.requestSound == "chime", "picking the 3rd option saves its key, got " .. tostring(changes.requestSound))
+    FindUI.click(optionByLabel(result, SELECTOR_LABEL, "Chime"))
+    assert(changes.requestSound == "chime", "picking Chime saves its key, got " .. tostring(changes.requestSound))
   end
 
   -- test_reset_restores_request_defaults

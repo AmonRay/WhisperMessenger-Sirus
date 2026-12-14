@@ -7,6 +7,8 @@ local Theme = ns.Theme or require("WhisperMessenger.UI.Theme")
 local UIHelpers = ns.UIHelpers or require("WhisperMessenger.UI.Helpers")
 local SettingsControls = ns.SettingsControls or require("WhisperMessenger.UI.Shared.SettingsControls")
 local SoundSelector = ns.NotificationSettingsSoundSelector or require("WhisperMessenger.UI.MessengerWindow.NotificationSettings.SoundSelector")
+local ChannelSelector = ns.NotificationSettingsChannelSelector or require("WhisperMessenger.UI.MessengerWindow.NotificationSettings.ChannelSelector")
+local SoundPlayer = ns.SoundPlayer or require("WhisperMessenger.Core.SoundPlayer")
 local Localization = ns.Localization or require("WhisperMessenger.Locale.Localization")
 
 local NotificationSettings = {}
@@ -17,6 +19,7 @@ local DEFAULTS = {
   muteAllSounds = false,
   playSoundOnWhisper = false,
   notificationSound = SoundSelector.DEFAULT_SOUND,
+  soundChannel = ChannelSelector.DEFAULT_CHANNEL,
   flashTaskbarOnWhisper = true,
   playSoundOnRequest = false,
   requestSound = "ping",
@@ -53,11 +56,18 @@ function NotificationSettings.Create(factory, parent, config, options)
   local muted = config.muteAllSounds == true
   local refreshMuted
 
+  -- The pickers read these live, so a preview after a reset or a channel
+  -- change plays the current pair, not the one from panel creation.
+  local currentSound = config.notificationSound or DEFAULTS.notificationSound
+  local currentChannel = SoundPlayer.NormalizeChannel(config.soundChannel)
+
   -- The mute toggle and Reset to Defaults both land here, so the greying follows at once.
   local function changed(key, value)
     if key == "muteAllSounds" then
       muted = value
       refreshMuted()
+    elseif key == "soundChannel" then
+      currentChannel = SoundPlayer.NormalizeChannel(value)
     end
     onChange(key, value)
   end
@@ -97,7 +107,11 @@ function NotificationSettings.Create(factory, parent, config, options)
     SoundSelector.Create(factory, frame, {
       initial = config.notificationSound or DEFAULTS.notificationSound,
       colors = selectorColors,
+      getChannel = function()
+        return currentChannel
+      end,
       onChange = function(value)
+        currentSound = value
         onChange("notificationSound", value)
       end,
     }),
@@ -131,6 +145,9 @@ function NotificationSettings.Create(factory, parent, config, options)
       labelText = text("Request sound"),
       initial = config.requestSound or DEFAULTS.requestSound,
       colors = selectorColors,
+      getChannel = function()
+        return currentChannel
+      end,
       onChange = function(value)
         onChange("requestSound", value)
       end,
@@ -145,6 +162,9 @@ function NotificationSettings.Create(factory, parent, config, options)
       labelText = text("Mention sound"),
       initial = config.mentionSound or config.notificationSound or DEFAULTS.notificationSound,
       colors = selectorColors,
+      getChannel = function()
+        return currentChannel
+      end,
       onChange = function(value)
         onChange("mentionSound", value)
       end,
@@ -178,6 +198,9 @@ function NotificationSettings.Create(factory, parent, config, options)
       labelText = text("Sent whisper sound"),
       initial = config.sentSound or DEFAULTS.sentSound,
       colors = selectorColors,
+      getChannel = function()
+        return currentChannel
+      end,
       onChange = function(value)
         onChange("sentSound", value)
       end,
@@ -185,6 +208,21 @@ function NotificationSettings.Create(factory, parent, config, options)
     { type = "selector", key = "sentSound", default = DEFAULTS.sentSound }
   )
   sentSoundSelector.row:SetPoint("TOPLEFT", sentSoundToggle.row, "BOTTOMLEFT", 0, rowSpacing)
+
+  -- One channel for every alert sound above: the game mixes the file or
+  -- SoundKit through the slider picked here.
+  local channelSelector = panel:bind(
+    ChannelSelector.Create(factory, frame, {
+      initial = currentChannel,
+      colors = selectorColors,
+      onChange = function(value)
+        changed("soundChannel", value)
+        SoundPlayer.PlayKey(currentSound, currentChannel)
+      end,
+    }),
+    { type = "selector", key = "soundChannel", default = DEFAULTS.soundChannel }
+  )
+  channelSelector.row:SetPoint("TOPLEFT", sentSoundSelector.row, "BOTTOMLEFT", 0, rowSpacing)
 
   local soundToggleStates = {}
   for _, toggle in ipairs({ playSoundToggle, requestSoundToggle, sentSoundToggle }) do
@@ -216,7 +254,7 @@ function NotificationSettings.Create(factory, parent, config, options)
     ),
     { type = "toggle", key = "flashTaskbarOnWhisper", default = DEFAULTS.flashTaskbarOnWhisper }
   )
-  flashToggle.row:SetPoint("TOPLEFT", sentSoundSelector.row, "BOTTOMLEFT", 0, rowSpacing)
+  flashToggle.row:SetPoint("TOPLEFT", channelSelector.row, "BOTTOMLEFT", 0, rowSpacing)
 
   local resetButton = panel:bind(
     UIHelpers.createOptionButton(
@@ -262,6 +300,8 @@ function NotificationSettings.Create(factory, parent, config, options)
     sentSoundToggle.label:SetText(text("Play sound when you send a whisper"))
     sentSoundSelector.label:SetText(text("Sent whisper sound"))
     sentSoundSelector.setOptionsList(SoundSelector.Options())
+    channelSelector.label:SetText(text("Sound channel"))
+    channelSelector.setOptionsList(ChannelSelector.Options())
     flashToggle.label:SetText(text("Flash taskbar on new whisper"))
     resetButton.label:SetText(text("Reset to Defaults"))
   end

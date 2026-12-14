@@ -25,6 +25,9 @@ return function()
   rawset(_G, "PlaySound", function()
     sounds = sounds + 1
   end)
+  rawset(_G, "PlaySoundFile", function()
+    sounds = sounds + 1
+  end)
 
   local friendOnline = false
   local jaina = { channel = "WOW", displayName = "Jaina-Realm", notifyOnline = true }
@@ -104,4 +107,5 @@ return function()
 
   rawset(_G, "DEFAULT_CHAT_FRAME", nil)
   rawset(_G, "PlaySound", nil)
+  rawset(_G, "PlaySoundFile", nil)
 end

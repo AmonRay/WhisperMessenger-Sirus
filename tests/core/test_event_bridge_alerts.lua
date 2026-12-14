@@ -23,6 +23,9 @@ return function()
     rawset(_G, "PlaySound", function()
       sounds = sounds + 1
     end)
+    rawset(_G, "PlaySoundFile", function()
+      sounds = sounds + 1
+    end)
     rawset(_G, "InCombatLockdown", function()
       return false
     end)
@@ -95,6 +98,7 @@ return function()
 
   rawset(_G, "FlashClientIcon", nil)
   rawset(_G, "PlaySound", nil)
+  rawset(_G, "PlaySoundFile", nil)
   rawset(_G, "InCombatLockdown", nil)
   _G.C_Timer = nil
 end

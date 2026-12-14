@@ -124,6 +124,7 @@ function SettingsPanels.Create(factory, options)
         muteAllSounds = settingsConfig.muteAllSounds,
         playSoundOnWhisper = settingsConfig.playSoundOnWhisper,
         notificationSound = settingsConfig.notificationSound,
+        soundChannel = settingsConfig.soundChannel,
         flashTaskbarOnWhisper = settingsConfig.flashTaskbarOnWhisper,
         playSoundOnRequest = settingsConfig.playSoundOnRequest,
         requestSound = settingsConfig.requestSound,

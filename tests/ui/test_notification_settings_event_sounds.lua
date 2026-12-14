@@ -27,6 +27,15 @@ local function shownSound(result, selectorLabel)
   return FindUI.ofType(FindUI.byLabel(result.frame, selectorLabel), "Button")[1].label.text
 end
 
+local function optionByLabel(result, selectorLabel, label)
+  for _, button in ipairs(FindUI.dropdownOptions(FindUI.byLabel(result.frame, selectorLabel))) do
+    if button.label.text == label then
+      return button
+    end
+  end
+  error("no option labelled " .. label .. " under " .. selectorLabel)
+end
+
 return function()
   local savedPlaySound = rawget(_G, "PlaySound")
   rawset(_G, "PlaySound", function() end)
@@ -34,12 +43,12 @@ return function()
   -- test_new_rows_save_their_keys
   do
     local result, changes = build()
-    FindUI.click(FindUI.dropdownOptions(FindUI.byLabel(result.frame, MENTION_LABEL))[3])
-    assert(changes.mentionSound == "chime", "picking the 3rd mention option saves its key, got " .. tostring(changes.mentionSound))
+    FindUI.click(optionByLabel(result, MENTION_LABEL, "Chime"))
+    assert(changes.mentionSound == "chime", "picking Chime saves its key, got " .. tostring(changes.mentionSound))
     FindUI.click(FindUI.toggle(result.frame, SENT_TOGGLE_LABEL))
     assert(changes.playSoundOnSend == true, "clicking the sent toggle saves playSoundOnSend=true")
-    FindUI.click(FindUI.dropdownOptions(FindUI.byLabel(result.frame, SENT_LABEL))[4])
-    assert(changes.sentSound == "bell", "picking the 4th sent option saves its key, got " .. tostring(changes.sentSound))
+    FindUI.click(optionByLabel(result, SENT_LABEL, "Bell"))
+    assert(changes.sentSound == "bell", "picking Bell saves its key, got " .. tostring(changes.sentSound))
   end
 
   -- test_sent_toggle_is_off_by_default
@@ -70,8 +79,8 @@ return function()
   do
     local result, changes = build({ notificationSound = "bell", mentionSound = "orb", playSoundOnSend = true, sentSound = "ding" })
     FindUI.click(FindUI.byLabel(result.frame, "Reset to Defaults"))
-    assert(changes.mentionSound == "whisper", "reset restores the mention pick, got " .. tostring(changes.mentionSound))
-    assert(changes.notificationSound == "whisper", "reset restores the whisper pick, got " .. tostring(changes.notificationSound))
+    assert(changes.mentionSound == "loud", "reset restores the mention pick, got " .. tostring(changes.mentionSound))
+    assert(changes.notificationSound == "loud", "reset restores the whisper pick, got " .. tostring(changes.notificationSound))
     assert(changes.playSoundOnSend == false, "reset turns the sent sound off")
     assert(changes.sentSound == "chime", "reset restores the sent pick, got " .. tostring(changes.sentSound))
   end

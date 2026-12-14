@@ -5,6 +5,7 @@ local ConversationStore = require("WhisperMessenger.Model.ConversationStore")
 return function()
   -- Stub globals needed by SoundPlayer
   rawset(_G, "PlaySound", function() end)
+  rawset(_G, "PlaySoundFile", function() end)
   rawset(_G, "GetCVar", function()
     return "1"
   end)

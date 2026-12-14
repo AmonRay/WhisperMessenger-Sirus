@@ -22,6 +22,10 @@ return function()
     sounds = sounds + 1
     lastSoundId = soundId
   end)
+  rawset(_G, "PlaySoundFile", function(path)
+    sounds = sounds + 1
+    lastSoundId = path
+  end)
 
   local runtime = {
     localProfileId = "arthas-area52",
@@ -62,4 +66,5 @@ return function()
   rawset(_G, "UnitName", savedUnitName)
   rawset(_G, "FlashClientIcon", nil)
   rawset(_G, "PlaySound", nil)
+  rawset(_G, "PlaySoundFile", nil)
 end

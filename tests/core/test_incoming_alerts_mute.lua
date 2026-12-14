@@ -71,7 +71,7 @@ return function()
   -- test_unmuted_sounds_play
   do
     reset()
-    IncomingAlerts.Notify({ muteAllSounds = false, playSoundOnWhisper = true })
+    IncomingAlerts.Notify({ muteAllSounds = false, playSoundOnWhisper = true, notificationSound = "whisper" })
     IncomingAlerts.PlayRequestSound({ muteAllSounds = false })
     IncomingAlerts.PlaySentSound({ muteAllSounds = false, playSoundOnSend = true })
     assert(

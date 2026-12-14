@@ -3,7 +3,14 @@ if type(ns) ~= "table" then
   ns = {}
 end
 
+-- Our own alert sound ships at full scale (peak just under 0 dBFS) instead of
+-- borrowing a Blizzard SoundKit, which the game mixes well below the ceiling.
+-- The engine still applies the selected game volume channel, so this only
+-- makes the alert stand out against the rest of the game's audio.
+local OWN_SOUND_FILE = "Interface\\AddOns\\WhisperMessenger\\Media\\notification.wav"
+
 local SOUND_OPTIONS = {
+  { key = "loud", label = "Loud chime", file = OWN_SOUND_FILE },
   { key = "whisper", label = "Whisper", soundId = 3081 },
   { key = "ping", label = "Ping", soundId = 5274 },
   { key = "chime", label = "Chime", soundId = 6674 },
@@ -24,20 +31,46 @@ local SOUND_OPTIONS = {
 
 local SOUND_BY_KEY = {}
 for _, entry in ipairs(SOUND_OPTIONS) do
-  SOUND_BY_KEY[entry.key] = entry.soundId
+  SOUND_BY_KEY[entry.key] = entry
 end
 
-local DEFAULT_SOUND_KEY = "whisper"
+local DEFAULT_SOUND_KEY = "loud"
 -- Saved keys for SharedMedia sounds; built-in keys never contain ":".
 local SHARED_MEDIA_PREFIX = "lsm:"
 -- LibSharedMedia's own silent entry; the toggle already turns sound off.
 local SHARED_MEDIA_SILENT = "None"
-local CHANNEL = "Master"
+
+-- The game's own volume channels. A file or SoundKit is mixed through one of
+-- them, so a quieter Master slider still lowers it.
+local CHANNEL_OPTIONS = {
+  { key = "Master", label = "Master volume" },
+  { key = "SFX", label = "Sound effects" },
+  { key = "Ambience", label = "Ambience" },
+  { key = "Music", label = "Music" },
+  { key = "Dialog", label = "Dialog" },
+}
+
+local CHANNEL_BY_KEY = {}
+for _, channel in ipairs(CHANNEL_OPTIONS) do
+  CHANNEL_BY_KEY[channel.key] = true
+end
+
+local DEFAULT_CHANNEL = "Master"
 
 local SoundPlayer = {}
 
 SoundPlayer.DEFAULT_SOUND_KEY = DEFAULT_SOUND_KEY
+SoundPlayer.DEFAULT_CHANNEL = DEFAULT_CHANNEL
 SoundPlayer.BUILTIN_SOUNDS = SOUND_OPTIONS
+SoundPlayer.CHANNELS = CHANNEL_OPTIONS
+
+-- A saved channel from a newer build or a hand-edited file falls back here.
+function SoundPlayer.NormalizeChannel(channel)
+  if type(channel) == "string" and CHANNEL_BY_KEY[channel] then
+    return channel
+  end
+  return DEFAULT_CHANNEL
+end
 
 local function sharedMedia()
   local libStub = _G.LibStub
@@ -86,26 +119,35 @@ function SoundPlayer.ListSharedSounds()
   return names
 end
 
--- Play on Master channel so notification uses dedicated channel settings.
--- Do not toggle global sound CVars; changing them can leak unrelated game audio.
+-- Plays one built-in pick on the saved channel. Do not toggle global sound
+-- CVars; changing them can leak unrelated game audio.
+local function playEntry(entry, channel)
+  channel = SoundPlayer.NormalizeChannel(channel)
+  if entry.file then
+    _G.PlaySoundFile(entry.file, channel)
+  else
+    _G.PlaySound(entry.soundId, channel)
+  end
+end
+
 -- A SharedMedia sound whose addon is gone plays the default instead.
-local function playKey(soundKey)
+local function playKey(soundKey, channel)
   if type(soundKey) == "string" and string.sub(soundKey, 1, #SHARED_MEDIA_PREFIX) == SHARED_MEDIA_PREFIX then
     local path = fetchSharedSound(string.sub(soundKey, #SHARED_MEDIA_PREFIX + 1))
     if path then
-      _G.PlaySoundFile(path, CHANNEL)
+      _G.PlaySoundFile(path, SoundPlayer.NormalizeChannel(channel))
       return
     end
   end
-  _G.PlaySound(SOUND_BY_KEY[soundKey] or SOUND_BY_KEY[DEFAULT_SOUND_KEY], CHANNEL)
+  playEntry(SOUND_BY_KEY[soundKey] or SOUND_BY_KEY[DEFAULT_SOUND_KEY], channel)
 end
 
 function SoundPlayer.Play(settings)
-  playKey(settings.notificationSound or DEFAULT_SOUND_KEY)
+  playKey(settings.notificationSound or DEFAULT_SOUND_KEY, settings.soundChannel)
 end
 
-function SoundPlayer.PlayKey(soundKey)
-  playKey(soundKey)
+function SoundPlayer.PlayKey(soundKey, channel)
+  playKey(soundKey, channel)
 end
 
 ns.SoundPlayer = SoundPlayer

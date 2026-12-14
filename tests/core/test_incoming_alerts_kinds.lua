@@ -3,21 +3,32 @@ local IncomingAlerts = require("WhisperMessenger.Core.Bootstrap.EventBridge.Inco
 -- Mentions play their own pick (falling back to the whisper pick); whispers
 -- sent from the addon play the sent pick when the player turned it on.
 
-local WHISPER_ID = 3081
+local OWN_FILE = "Interface\\AddOns\\WhisperMessenger\\Media\\notification.wav"
 local CHIME_ID = 6674
 local BELL_ID = 5275
 local ORB_ID = 32585
 
 return function()
-  local played = {}
-  rawset(_G, "PlaySound", function(soundId)
+  local played, files, channels = {}, {}, {}
+  rawset(_G, "PlaySound", function(soundId, channel)
     played[#played + 1] = soundId
+    channels[#channels + 1] = channel
+  end)
+  rawset(_G, "PlaySoundFile", function(path, channel)
+    files[#files + 1] = path
+    channels[#channels + 1] = channel
   end)
   rawset(_G, "FlashClientIcon", nil)
 
   local function reset()
     for index = #played, 1, -1 do
       played[index] = nil
+    end
+    for index = #files, 1, -1 do
+      files[index] = nil
+    end
+    for index = #channels, 1, -1 do
+      channels[index] = nil
     end
   end
 
@@ -39,7 +50,15 @@ return function()
   do
     reset()
     IncomingAlerts.Notify({ playSoundOnWhisper = true }, "mention")
-    assert(#played == 1 and played[1] == WHISPER_ID, "no pick at all plays the default, got " .. tostring(played[1]))
+    assert(#played == 0 and #files == 1 and files[1] == OWN_FILE, "no pick at all plays our loud chime, got " .. tostring(files[1]))
+    assert(channels[1] == "Master", "the default plays on Master, got " .. tostring(channels[1]))
+  end
+
+  -- test_saved_channel_carries_every_alert
+  do
+    reset()
+    IncomingAlerts.Notify({ playSoundOnWhisper = true, mentionSound = "orb", soundChannel = "Dialog" }, "mention")
+    assert(#played == 1 and played[1] == ORB_ID and channels[1] == "Dialog", "a saved channel plays the mention there")
   end
 
   -- test_mention_silent_when_whisper_sound_off
@@ -82,4 +101,5 @@ return function()
   end
 
   rawset(_G, "PlaySound", nil)
+  rawset(_G, "PlaySoundFile", nil)
 end

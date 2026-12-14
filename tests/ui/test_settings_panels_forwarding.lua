@@ -82,6 +82,7 @@ return function()
     playSoundOnWhisper = true,
     showUnreadBadge = false,
     notificationSound = "chime",
+    soundChannel = "Dialog",
     flashTaskbarOnWhisper = false,
     playSoundOnRequest = true,
     requestSound = "bell",
@@ -207,6 +208,7 @@ return function()
     notificationCapture.config.notificationSound == "chime",
     "expected notification config.notificationSound=chime, got: " .. tostring(notificationCapture.config.notificationSound)
   )
+  assert(notificationCapture.config.soundChannel == "Dialog", "Notifications config should forward soundChannel")
   assert(notificationCapture.config.flashTaskbarOnWhisper == false, "Notifications config should forward flashTaskbarOnWhisper")
   assert(notificationCapture.config.playSoundOnRequest == true, "Notifications config should forward playSoundOnRequest")
   assert(notificationCapture.config.requestSound == "bell", "Notifications config should forward requestSound")

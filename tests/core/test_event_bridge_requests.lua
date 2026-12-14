@@ -39,6 +39,9 @@ return function()
     rawset(_G, "PlaySound", function()
       sounds = sounds + 1
     end)
+    rawset(_G, "PlaySoundFile", function()
+      sounds = sounds + 1
+    end)
     rawset(_G, "InCombatLockdown", function()
       return false
     end)
@@ -127,7 +130,7 @@ return function()
     assert(onlyConversation(runtime).request == nil, "a conversation you started is not a request")
   end
 
-  for _, name in ipairs({ "FlashClientIcon", "PlaySound", "InCombatLockdown", "IsGuildMember", "UnitInParty", "UnitInRaid" }) do
+  for _, name in ipairs({ "FlashClientIcon", "PlaySound", "PlaySoundFile", "InCombatLockdown", "IsGuildMember", "UnitInParty", "UnitInRaid" }) do
     rawset(_G, name, nil)
   end
   _G.C_Timer = nil

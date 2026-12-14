@@ -36,6 +36,9 @@ return function()
     rawset(_G, "PlaySound", function()
       alerts = alerts + 1
     end)
+    rawset(_G, "PlaySoundFile", function()
+      alerts = alerts + 1
+    end)
     rawset(_G, "InCombatLockdown", function()
       return false
     end)
@@ -93,7 +96,7 @@ return function()
     assert(sentOnGreetingPrefix == 0, "nothing sent on CRAFT_SCAN")
   end
 
-  for _, name in ipairs({ "FlashClientIcon", "PlaySound", "InCombatLockdown" }) do
+  for _, name in ipairs({ "FlashClientIcon", "PlaySound", "PlaySoundFile", "InCombatLockdown" }) do
     rawset(_G, name, nil)
   end
   _G.C_Timer = nil

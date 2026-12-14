@@ -5,9 +5,12 @@ return function()
   -- Helpers: stub globals needed by SoundPlayer (called via EventBridge)
 
   local function stubSoundGlobals()
-    local soundPlayed = nil
+    local soundPlayed, filePlayed = nil, nil
     rawset(_G, "PlaySound", function(soundId, _channel)
       soundPlayed = soundId
+    end)
+    rawset(_G, "PlaySoundFile", function(path, _channel)
+      filePlayed = path
     end)
     rawset(_G, "GetCVar", function()
       return "1"
@@ -19,7 +22,7 @@ return function()
       end,
     }
     return function()
-      return soundPlayed
+      return soundPlayed, filePlayed
     end
   end
 
@@ -40,8 +43,11 @@ return function()
 
     EventBridge.RouteLiveEvent(runtime, nil, "CHAT_MSG_WHISPER", "hello", "Arthas", "", "", "", "", "", "", "", "", 1, "Player-1-ABC")
 
-    local soundPlayed = getSoundPlayed()
-    assert(soundPlayed == 3081, "test_incoming_whisper_plays_sound_when_enabled: expected sound 3081, got " .. tostring(soundPlayed))
+    local soundPlayed, filePlayed = getSoundPlayed()
+    assert(
+      filePlayed == "Interface\\AddOns\\WhisperMessenger\\Media\\notification.wav",
+      "test_incoming_whisper_plays_sound_when_enabled: expected the loud chime file, got " .. tostring(filePlayed) .. " / " .. tostring(soundPlayed)
+    )
   end
 
   -- test_incoming_whisper_no_sound_when_disabled
@@ -61,8 +67,8 @@ return function()
 
     EventBridge.RouteLiveEvent(runtime, nil, "CHAT_MSG_WHISPER", "hello", "Arthas", "", "", "", "", "", "", "", "", 1, "Player-1-ABC")
 
-    local soundPlayed = getSoundPlayed()
-    assert(soundPlayed == nil, "test_incoming_whisper_no_sound_when_disabled: expected no sound, got " .. tostring(soundPlayed))
+    local soundPlayed, filePlayed = getSoundPlayed()
+    assert(soundPlayed == nil and filePlayed == nil, "test_incoming_whisper_no_sound_when_disabled: expected no sound, got " .. tostring(soundPlayed))
   end
 
   -- test_unrouted_whisper_does_not_play_sound
@@ -83,8 +89,8 @@ return function()
 
     EventBridge.RouteLiveEvent(runtime, nil, "CHAT_MSG_BN_WHISPER", "hello", "Battle#1234", "", "", "", "", "", "", "", "", 1, nil)
 
-    local soundPlayed = getSoundPlayed()
-    assert(soundPlayed == nil, "test_unrouted_whisper_does_not_play_sound: expected no sound, got " .. tostring(soundPlayed))
+    local soundPlayed, filePlayed = getSoundPlayed()
+    assert(soundPlayed == nil and filePlayed == nil, "test_unrouted_whisper_does_not_play_sound: expected no sound, got " .. tostring(soundPlayed))
   end
 
   -- test_outgoing_whisper_does_not_play_sound
@@ -105,11 +111,12 @@ return function()
 
     EventBridge.RouteLiveEvent(runtime, nil, "CHAT_MSG_WHISPER_INFORM", "hello", "Arthas", "", "", "", "", "", "", "", "", 1, "Player-1-ABC")
 
-    local soundPlayed = getSoundPlayed()
-    assert(soundPlayed == nil, "test_outgoing_whisper_does_not_play_sound: expected no sound, got " .. tostring(soundPlayed))
+    local soundPlayed, filePlayed = getSoundPlayed()
+    assert(soundPlayed == nil and filePlayed == nil, "test_outgoing_whisper_does_not_play_sound: expected no sound, got " .. tostring(soundPlayed))
   end
 
   rawset(_G, "PlaySound", nil)
+  rawset(_G, "PlaySoundFile", nil)
   rawset(_G, "GetCVar", nil)
   rawset(_G, "SetCVar", nil)
   _G.C_Timer = nil

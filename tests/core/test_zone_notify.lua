@@ -51,6 +51,9 @@ return function()
   rawset(_G, "PlaySound", function()
     sounds = sounds + 1
   end)
+  rawset(_G, "PlaySoundFile", function()
+    sounds = sounds + 1
+  end)
   local savedTimer = _G.C_Timer
   _G.C_Timer = nil
 
@@ -215,5 +218,6 @@ return function()
 
   rawset(_G, "DEFAULT_CHAT_FRAME", nil)
   rawset(_G, "PlaySound", nil)
+  rawset(_G, "PlaySoundFile", nil)
   _G.C_Timer = savedTimer
 end

@@ -58,12 +58,13 @@ return function()
     FakeSharedSounds.with(SHARED, function()
       options = SoundSelector.Options()
     end)
-    assert(#options == 20, "2 headers + 16 built-in + 2 shared sounds, got " .. #options)
+    assert(#options == 21, "2 headers + 17 built-in + 2 shared sounds, got " .. #options)
     assert(options[1].header and options[1].label == "Whisper Messenger", "our group comes first")
-    assert(options[2].key == "whisper" and options[17].key == "pulse", "all 16 built-in sounds follow in order")
-    assert(options[18].header and options[18].label == "SharedMedia", "SharedMedia group comes second")
-    assert(options[19].key == "lsm:Boom" and options[19].label == "Boom", "shared sounds keep their SharedMedia name")
-    assert(options[20].key == "lsm:Zap", "every shared sound is listed")
+    assert(options[2].key == "loud", "our own loud chime leads the built-in sounds")
+    assert(options[3].key == "whisper" and options[18].key == "pulse", "all 17 built-in sounds follow in order")
+    assert(options[19].header and options[19].label == "SharedMedia", "SharedMedia group comes second")
+    assert(options[20].key == "lsm:Boom" and options[20].label == "Boom", "shared sounds keep their SharedMedia name")
+    assert(options[21].key == "lsm:Zap", "every shared sound is listed")
   end
 
   -- test_options_without_shared_media_list_only_ours
@@ -72,7 +73,7 @@ return function()
     FakeSharedSounds.with(nil, function()
       options = SoundSelector.Options()
     end)
-    assert(#options == 16 and options[1].key == "whisper", "only the 16 built-in sounds, got " .. #options)
+    assert(#options == 17 and options[1].key == "loud", "only the 17 built-in sounds, got " .. #options)
     for _, option in ipairs(options) do
       assert(not option.header, "a single group needs no header")
     end
@@ -124,7 +125,7 @@ return function()
     FakeSharedSounds.with(SHARED, function()
       FindUI.click(selector.button)
     end)
-    assert(#FindUI.dropdownOptions(selector.row) == 20, "opening the menu picks up sounds shared since the panel was built")
+    assert(#FindUI.dropdownOptions(selector.row) == 21, "opening the menu picks up sounds shared since the panel was built")
   end
 
   -- test_label_text_option_overrides_label

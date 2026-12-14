@@ -52,8 +52,9 @@ function SoundSelector.Create(factory, parent, opts)
         onChange(value)
       end
       -- Preview the chosen sound on selection so the user can audition it
-      -- without saving and reloading.
-      SoundPlayer.PlayKey(value)
+      -- without saving and reloading, through the channel picked below.
+      local getChannel = opts.getChannel
+      SoundPlayer.PlayKey(value, getChannel and getChannel() or nil)
     end,
     rowWidth = Theme.LAYOUT.SETTINGS_CONTROL_WIDTH,
     labelSpacing = Theme.LAYOUT.SETTINGS_LABEL_SPACING,

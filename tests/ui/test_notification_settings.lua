@@ -20,6 +20,15 @@ local function resetButton(result)
   return FindUI.byLabel(result.frame, "Reset to Defaults")
 end
 
+local function optionByLabel(result, label)
+  for _, button in ipairs(soundOptions(result)) do
+    if button.label.text == label then
+      return button
+    end
+  end
+  error("no sound option labelled " .. label)
+end
+
 return function()
   local factory = FakeUI.NewFactory()
   local parent = factory.CreateFrame("Frame", "UIParent", nil)
@@ -31,7 +40,7 @@ return function()
 
     assert(FindUI.toggle(result.frame, "Play sound on new whisper") ~= nil, "test_sound_controls_exist: play sound toggle should render")
     local options = soundOptions(result)
-    assert(#options == 16, "test_sound_controls_exist: sound dropdown should list 16 sounds, got: " .. tostring(#options))
+    assert(#options == 17, "test_sound_controls_exist: sound dropdown should list 17 sounds, got: " .. tostring(#options))
   end
 
   -- test_notifications_owns_only_sound_controls
@@ -54,11 +63,11 @@ return function()
     end
   end
 
-  -- test_sound_selector_default_whisper
+  -- test_sound_selector_default_loud_chime
 
   do
     local result = NotificationSettings.Create(factory, parent, {}, { onChange = function() end })
-    assert(shownSound(result) == "Whisper", "test_sound_selector_default_whisper: Whisper should be chosen by default")
+    assert(shownSound(result) == "Loud chime", "test_sound_selector_default_loud_chime: our loud chime should be chosen by default")
   end
 
   -- test_sound_selector_fires_on_change
@@ -73,7 +82,7 @@ return function()
 
     local savedPlaySound = rawget(_G, "PlaySound")
     rawset(_G, "PlaySound", function() end)
-    FindUI.click(soundOptions(result)[2])
+    FindUI.click(optionByLabel(result, "Ping"))
     rawset(_G, "PlaySound", savedPlaySound)
 
     assert(
@@ -101,13 +110,14 @@ return function()
     resetClick(reset)
 
     assert(changes.playSoundOnWhisper == false, "test_reset_restores_only_sound_defaults: playSoundOnWhisper should reset to false")
-    assert(changes.notificationSound == "whisper", "test_reset_restores_only_sound_defaults: notificationSound should reset to whisper")
+    assert(changes.notificationSound == "loud", "test_reset_restores_only_sound_defaults: notificationSound should reset to loud")
+    assert(changes.soundChannel == "Master", "test_reset_restores_only_sound_defaults: soundChannel should reset to Master")
     local resetCount = 0
     for _ in pairs(changes) do
       resetCount = resetCount + 1
     end
-    assert(resetCount == 9, "test_reset_restores_only_sound_defaults: reset should emit only notification keys")
-    assert(shownSound(result) == "Whisper", "test_reset_restores_only_sound_defaults: Whisper should be chosen again")
+    assert(resetCount == 10, "test_reset_restores_only_sound_defaults: reset should emit only notification keys")
+    assert(shownSound(result) == "Loud chime", "test_reset_restores_only_sound_defaults: the loud chime should be chosen again")
   end
 
   -- test_refresh_layout_resizes_sound_selector
@@ -141,7 +151,7 @@ return function()
       texts["Настройте оповещения о входящих сообщениях."],
       "Russian notifications panel should translate hint"
     )
-    assert(#soundOptions(result, "Звук уведомления") == 16, "Notification sound label should be localized")
+    assert(#soundOptions(result, "Звук уведомления") == 17, "Notification sound label should be localized")
     assert(FindUI.toggle(result.frame, "Звук при новом шепоте") ~= nil, "Play sound toggle should be localized")
     assert(FindUI.byLabel(result.frame, "Сбросить настройки").frameType == "Button", "Reset button should be localized")
     Localization.Configure({ language = "enUS" })
