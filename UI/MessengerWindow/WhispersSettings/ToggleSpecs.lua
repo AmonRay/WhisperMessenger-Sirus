@@ -13,7 +13,7 @@ ToggleSpecs.DEFAULTS = {
   hideFromDefaultChat = true,
   closeGameWhisperTab = false,
   autoOpenIncoming = false,
-  autoOpenOutgoing = false,
+  autoOpenOutgoing = true,
   requestsInbox = false,
   shareTypingStatus = true,
   shareReadReceipts = true,
@@ -75,13 +75,13 @@ function ToggleSpecs.Build(config, onChange)
     {
       key = "autoOpenOutgoing",
       labelKey = "Auto-open on outgoing whisper",
-      initial = config.autoOpenOutgoing == true,
+      initial = config.autoOpenOutgoing ~= false,
       onChange = function(value)
         onChange("autoOpenOutgoing", value)
       end,
       tooltipLines = {
         text("Auto-open on outgoing whisper"),
-        text("Opens the messenger when you send a whisper or whisper from the friends list. Disabled during combat."),
+        text("Type /w Name followed by a space or choose Whisper Leader to open a chat. Also opens on outgoing whispers. Disabled during combat."),
       },
     },
     {
