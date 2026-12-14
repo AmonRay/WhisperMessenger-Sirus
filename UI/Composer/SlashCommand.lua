@@ -3,11 +3,6 @@ if type(ns) ~= "table" then
   ns = {}
 end
 
--- Composer text that starts with "/" is a game command, not a whisper. It runs
--- through the default chat box's own Enter handler, exactly as if the player
--- had typed it there: Blizzard parses it, runs the slash command or emote,
--- updates the sticky chat type and clears the box. The edit box is passed to
--- the handler explicitly, so the text is read from and cleared on that box.
 -- A protected command (/use, /target, /cast, ...) is the exception: run from
 -- addon code the game blocks it (ADDON_ACTION_FORBIDDEN). On retail and the
 -- later Classic clients the player's Enter on a box addon code prefilled is
@@ -32,17 +27,21 @@ function SlashCommand.Parse(text)
   return string.match(text, "^%s*(/.*)$")
 end
 
-local function resolveEnterHandler()
-  local chatFrame = _G.DEFAULT_CHAT_FRAME
-  local editBox = type(chatFrame) == "table" and chatFrame.editBox or nil
-  if editBox == nil or type(editBox.SetText) ~= "function" or type(editBox.GetScript) ~= "function" then
-    return nil, nil
+local function registeredHandler(key)
+  local cached = _G.hash_SlashCmdList and _G.hash_SlashCmdList[key]
+  if type(cached) == "function" then
+    return cached
   end
-  local handler = editBox:GetScript("OnEnterPressed")
-  if type(handler) ~= "function" then
-    return nil, nil
+  for name, run in pairs(_G.SlashCmdList or {}) do
+    local prefix = "SLASH_" .. name
+    local i = 1
+    while type(_G[prefix .. i]) == "string" do
+      if string.upper(_G[prefix .. i]) == key and type(run) == "function" then
+        return run
+      end
+      i = i + 1
+    end
   end
-  return editBox, handler
 end
 
 -- Chat lockdown or competitive content (isCompetitive covers both): writing
@@ -60,19 +59,25 @@ function SlashCommand.Run(command)
   if isRestricted() then
     return false
   end
-  local editBox, handler = resolveEnterHandler()
-  if ChatPrefill.IsProtectedCommand(command) and FlavorCompat.isWrath335 == true then
-    if editBox == nil or handler == nil then
-      return false
-    end
-    editBox:SetText(command)
-    handler(editBox)
-    return true
-  end
-  if ChatPrefill.IsProtectedCommand(command) then
+  local protected = ChatPrefill.IsProtectedCommand(command)
+  if protected and FlavorCompat.isWrath335 ~= true then
     return PopupUI.ShowManualCopyDialog(command, { prompt = COMMAND_PROMPT }) == true
   end
-  if editBox == nil or handler == nil then
+  local editBox = _G.DEFAULT_CHAT_FRAME and _G.DEFAULT_CHAT_FRAME.editBox
+  local name, args = string.match(command, "^(/%S+)%s*(.-)%s*$")
+  if name and not protected then
+    local key = string.upper(name)
+    local run = registeredHandler(key)
+    if not run and key == "/VA" then
+      run = registeredHandler("/WA")
+    end
+    if run then
+      run(args, editBox)
+      return true, true
+    end
+  end
+  local handler = editBox and editBox.GetScript and editBox:GetScript("OnEnterPressed")
+  if type(handler) ~= "function" or type(editBox.SetText) ~= "function" then
     return false
   end
   editBox:SetText(command)

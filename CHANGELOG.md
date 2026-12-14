@@ -4,6 +4,8 @@ All releases: **2.2.x (current)**
 
 ## [Unreleased]
 
+- Fixed: the new whisper dialog shows a blinking cursor. Type a name and press Enter to start writing your message.
+- Fixed: addon commands such as `/wa` now run from the message box and keep it ready for Shift-click links. You can also use `/va` if no other addon uses it.
 - Chats, drafts, unread counts and blocked players are now separate for each Sirus realm. Connecting through a proxy opens the same history as a direct connection.
 - At login, you can move old chats with no known realm to the current realm, decide later or delete them after confirmation.
 - Fixed: after resetting notifications, changing the sound channel previews the default chime again.
