@@ -31,10 +31,10 @@ return function()
 
   -- test_copy_popup_prompt_is_translated
   do
-    Localization.Configure({ language = "deDE" })
+    Localization.Configure({ language = "ruRU" })
     PopupUI.ShowManualCopyDialog("x", { prompt = "Press Ctrl+C to copy the link." })
     local text = _G.StaticPopupDialogs[DIALOG].text
-    assert(text ~= "Press Ctrl+C to copy the link.", "German prompt, got " .. tostring(text))
+    assert(text ~= "Press Ctrl+C to copy the link.", "Russian prompt, got " .. tostring(text))
     Localization.Configure({ language = "enUS" })
   end
 

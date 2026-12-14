@@ -75,13 +75,13 @@ return function()
     -- test_panel_tab_label_is_the_title_verbatim
     do
       local toggle = build(native)
-      Localization.Configure({ language = "deDE" })
+      Localization.Configure({ language = "ruRU" })
       toggle.addPanelTab("ca", "Groups", noop)
       toggle.setLanguage()
       local b = buttons(toggle)
       local panelText, groupsText = panelLabel(b[5], native), panelLabel(b[2], native)
       Localization.Configure({ language = "enUS" })
-      assert(panelText == "Groups" and groupsText == "Gruppen", label .. ": addon title not translated, got " .. tostring(panelText))
+      assert(panelText == "Groups" and groupsText == "Группы", label .. ": addon title not translated, got " .. tostring(panelText))
     end
 
     -- test_panel_tab_click_runs_on_click_only

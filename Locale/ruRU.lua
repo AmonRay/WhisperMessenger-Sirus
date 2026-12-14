@@ -50,15 +50,6 @@ local Russian = {
   ["Use World of Warcraft's current locale."] = "Использовать текущий язык World of Warcraft.",
   ["Use English for the addon's interface."] = "Использовать английский интерфейс аддона.",
   ["Use Russian for the addon's interface."] = "Использовать русский интерфейс аддона.",
-  ["Use German for the addon's interface."] = "Использовать немецкий интерфейс аддона.",
-  ["Use French for the addon's interface."] = "Использовать французский интерфейс аддона.",
-  ["Use Spanish (Spain) for the addon's interface."] = "Использовать испанский (Испания) интерфейс аддона.",
-  ["Use Spanish (Latin America) for the addon's interface."] = "Использовать испанский (Латинская Америка) интерфейс аддона.",
-  ["Use Italian for the addon's interface."] = "Использовать итальянский интерфейс аддона.",
-  ["Use Portuguese (Brazil) for the addon's interface."] = "Использовать португальский (Бразилия) интерфейс аддона.",
-  ["Use Korean for the addon's interface."] = "Использовать корейский интерфейс аддона.",
-  ["Use Chinese (Simplified) for the addon's interface."] = "Использовать упрощённый китайский интерфейс аддона.",
-  ["Use Chinese (Traditional) for the addon's interface."] = "Использовать традиционный китайский интерфейс аддона.",
   ["Reset to Defaults"] = "Сбросить настройки",
 
   -- Options menu

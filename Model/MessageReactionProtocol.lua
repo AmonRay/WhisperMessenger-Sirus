@@ -8,6 +8,8 @@ local Fallback = ns.MessageReactionProtocolFallback or require("WhisperMessenger
 local Decode = ns.MessageReactionProtocolDecode or require("WhisperMessenger.Model.MessageReactionProtocol.Decode")
 
 local Protocol = {}
+local type = type
+local pairs = pairs
 
 local MAX_PAYLOAD_BYTES = Wire.MAX_PAYLOAD_BYTES
 local VERSION = Wire.VERSION
@@ -34,19 +36,53 @@ local function base36(value)
   return table.concat(parts)
 end
 
-local function wireIdExists(state, candidate)
-  local conversations = state and state.store and state.store.conversations
+local function recordWireId(index, id)
+  if type(id) ~= "string" or #id < 2 or #id > 32 or id < index.floor then
+    return
+  end
+  local tail = string.byte(id, -1)
+  local upper = index.upperByTail[tail]
+  if not upper or id > upper then
+    index.upperByTail[tail] = id
+  end
+end
+
+local function wireIdExists(state, prefix, candidate, scanned)
+  local store = state and state.store
+  local conversations = store and store.conversations
   if type(conversations) ~= "table" then
     return false
   end
+  local index = store.wireIdIndex
+  if index and index.conversations == conversations and prefix >= index.floor then
+    local upper = index.upperByTail[string.byte(candidate, -1)]
+    if not upper or candidate > upper then
+      return false
+    end
+    if scanned and candidate == upper then
+      return true
+    end
+  end
+  index = { conversations = conversations, floor = prefix, upperByTail = {}, record = recordWireId }
+  local found = false
   for _, conversation in pairs(conversations) do
-    for _, message in ipairs(conversation.messages or {}) do
-      if message.wireId == candidate then
-        return true
+    local messages = type(conversation) == "table" and conversation.messages
+    if type(messages) == "table" then
+      for _, message in pairs(messages) do
+        if type(message) == "table" then
+          local id = message.wireId
+          if id == candidate then
+            found = true
+          end
+          if id then
+            recordWireId(index, id)
+          end
+        end
       end
     end
   end
-  return false
+  store.wireIdIndex = index
+  return found
 end
 
 Protocol.IsReactionKey = Wire.IsReactionKey
@@ -83,7 +119,9 @@ function Protocol.NewWireId(state, now)
   local sequence = (tonumber(state.messageReactionWireSequence) or 0) + 1
   local prefix = base36(now)
   local candidate = prefix .. base36(sequence)
-  while wireIdExists(state, candidate) do
+  local scanned = false
+  while wireIdExists(state, prefix, candidate, scanned) do
+    scanned = true
     sequence = sequence + 1
     candidate = prefix .. base36(sequence)
   end

@@ -72,19 +72,27 @@ function LinkOverlay.Attach(factory, frame)
 end
 
 local function hasLink(text)
-  return type(text) == "string" and string.find(text, "|H", 1, true) ~= nil
+  local start = type(text) == "string" and string.find(text, "|H", 1, true)
+  local label = start and string.find(text, "|h", start + 2, true)
+  return label and string.find(text, "|h", label + 2, true) ~= nil
 end
 
 -- After the FontString got its text, width and anchor: mirrors them on the
 -- twin, or hides the twin when the text has no links.
-function LinkOverlay.Sync(frame, fontString, text)
-  local html = frame and frame._linkHTML or nil
-  if html == nil or fontString == nil then
+function LinkOverlay.Sync(frame, fontString, text, factory)
+  if frame == nil or fontString == nil then
     return false
   end
+  local html = frame._linkHTML
   if not hasLink(text) then
-    call(html, "Hide")
-    call(fontString, "SetAlpha", 1)
+    if html then
+      call(html, "Hide")
+      call(fontString, "SetAlpha", 1)
+    end
+    return false
+  end
+  html = html or LinkOverlay.Attach(factory, frame)
+  if not html then
     return false
   end
 

@@ -30,7 +30,7 @@ return function()
 
   do
     local settings = create(factory, parent, {}, {})
-    Localization.Configure({ language = "deDE" })
+    Localization.Configure({ language = "ruRU" })
     local ok, err = pcall(settings.setLanguage)
     Localization.Configure({ language = "enUS" })
     assert(ok, "relabel survives without the toggle: " .. tostring(err))

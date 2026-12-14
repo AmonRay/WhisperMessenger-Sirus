@@ -90,7 +90,7 @@ local Hyperlinks = {}
 
 -- senderName (optional): author of the text, used to gate personal emojis.
 function Hyperlinks.FormatTextForDisplay(text, senderName, fontSize)
-  local value = QuestLinkText.Rewrite(tostring(text or ""))
+  local value = QuestLinkText.Rewrite(tostring(text or ""), type(_G.WeakAuras) == "table")
   if value == "" then
     return ""
   end

@@ -41,6 +41,21 @@ local function build(options)
 end
 
 return function()
+  do
+    local text = "  |cFFFF0000 |r|cffffffff|r  "
+    local submit, input, calls = build({ text = text })
+    submit()
+    assert(calls.sent == 0 and input.text == text and #calls.drafts == 0, "empty colors must not send or clear the draft")
+  end
+
+  do
+    for _, text in ipairs({ "||", "|cffff0000Привет|r", "|Hquest:5:80|h[Задание]|h", "|Ticon:16|t" }) do
+      local submit, _, calls = build({ text = text })
+      submit()
+      assert(calls.sent == 1, "visible content must be sent: " .. text)
+    end
+  end
+
   -- test_disabled_composer_sends_nothing
   do
     local submit, input, calls = build({ disabled = true })
@@ -54,6 +69,15 @@ return function()
     local submit, _, calls = build({ text = "" })
     submit()
     assert(calls.sent == 0, "empty text sends nothing")
+  end
+
+  do
+    local text = " \t  "
+    local submit, input, calls = build({ text = text })
+    submit()
+    assert(calls.sent == 0, "whitespace alone must not trigger a send")
+    assert(input.text == text and #calls.drafts == 0, "the current draft must be untouched")
+    assert(calls.cleared == 0 and calls.afterClear == 0, "the reply and input must stay intact")
   end
 
   -- test_accepted_send_clears_and_reports

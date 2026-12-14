@@ -74,7 +74,7 @@ return function()
   -- test_language_change_relabels_the_toggle
   do
     local settings = create(factory, parent, {}, {})
-    settings.setLanguage("deDE")
-    assert(FindUI.text(settings.frame, Localization.Text(LABEL, "deDE")) ~= nil, "toggle label follows the interface language")
+    settings.setLanguage("ruRU")
+    assert(FindUI.text(settings.frame, Localization.Text(LABEL, "ruRU")) ~= nil, "toggle label follows the interface language")
   end
 end

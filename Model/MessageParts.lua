@@ -4,6 +4,7 @@ if type(ns) ~= "table" then
 end
 
 local Protocol = ns.MessageReactionProtocol or require("WhisperMessenger.Model.MessageReactionProtocol")
+local MessageMetadata = ns.ConversationStoreMessageMetadata or require("WhisperMessenger.Model.ConversationStore.MessageMetadata")
 
 -- A long whisper goes out as several whispers sharing one wire id. Part 1
 -- pairs through the usual identity payload; the rest pair through one
@@ -153,6 +154,13 @@ local function fitsSlot(host, parts, partCount, message)
   if parts[partIndex] ~= nil or partIndex > count then
     return false
   end
+  if message.parts then
+    for index in pairs(message.parts) do
+      if parts[index] ~= nil or index > count then
+        return false
+      end
+    end
+  end
   local gap = math.abs((tonumber(message.sentAt) or 0) - (tonumber(host.sentAt) or 0))
   return gap < Protocol.PAIRING_TTL_SECONDS
 end
@@ -188,21 +196,35 @@ local function removeAbsorbed(messages, absorbed)
   end
 end
 
-local function updatePreviews(conversation, host)
-  local messages = conversation.messages
-  if messages[#messages] == host then
-    conversation.lastPreview = host.text
-  end
-  if host.direction ~= "in" then
-    return
-  end
+local function lastIncoming(messages)
   for index = #messages, 1, -1 do
     local message = messages[index]
-    if message.kind == "user" and message.direction == "in" then
-      if message == host then
-        conversation.lastIncomingPreview = host.text
-      end
-      return
+    if MessageMetadata.IsIncomingUser(message) then
+      return message
+    end
+  end
+end
+
+local function removeAndRefresh(conversation, host, absorbed, text)
+  local messages = conversation.messages
+  local last = messages[#messages]
+  local incoming = host.direction == "in" and lastIncoming(messages)
+  local refreshLast = (last == host or absorbed[last]) and (conversation.lastPreview == nil or conversation.lastPreview == last.text)
+  local refreshIncoming = incoming
+    and (incoming == host or absorbed[incoming])
+    and (conversation.lastIncomingPreview == nil or conversation.lastIncomingPreview == incoming.text)
+  host.text = text
+  removeAbsorbed(messages, absorbed)
+  if refreshLast then
+    local latest = messages[#messages]
+    MessageMetadata.ApplyMoves(conversation, latest, true, latest ~= host and latest.kind ~= "system")
+  end
+  if refreshIncoming then
+    local latest = lastIncoming(messages)
+    if latest == host then
+      conversation.lastIncomingPreview = text
+    else
+      MessageMetadata.ApplyIncoming(conversation, latest)
     end
   end
 end
@@ -234,7 +256,13 @@ function MessageParts.Merge(conversation, wireId, direction)
   for index = 2, #found do
     local message = found[index]
     if fitsSlot(host, parts, partCount, message) then
-      parts[partIndexOf(message)] = { text = message.text, join = message.join }
+      if message.parts then
+        for position, part in pairs(message.parts) do
+          parts[position] = part
+        end
+      else
+        parts[partIndexOf(message)] = { text = message.text, join = message.join }
+      end
       partCount = partCount or message.partCount
       host.replyTo = host.replyTo or message.replyTo
       host.reaction = host.reaction or message.reaction
@@ -248,10 +276,8 @@ function MessageParts.Merge(conversation, wireId, direction)
   if not absorbedAny then
     return false
   end
-  removeAbsorbed(messages, absorbed)
-
   host.partCount = partCount
-  host.text = joinParts(parts, highestIndex(parts, partCount))
+  local text = joinParts(parts, highestIndex(parts, partCount))
   if isComplete(parts, partCount) then
     host.parts = nil
     host.partIndex = nil
@@ -259,8 +285,11 @@ function MessageParts.Merge(conversation, wireId, direction)
   else
     host.parts = parts
   end
+  if absorbedUnread > 0 and not unread[host] then
+    absorbedUnread = absorbedUnread - 1
+  end
   conversation.unreadCount = math.max(0, (conversation.unreadCount or 0) - absorbedUnread)
-  updatePreviews(conversation, host)
+  removeAndRefresh(conversation, host, absorbed, text)
   return true
 end
 

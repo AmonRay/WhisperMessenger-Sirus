@@ -60,6 +60,21 @@ return function()
     assert(#env.inserts == 0, "an encoded link from InsertLink must not be inserted, got: " .. tostring(env.inserts[1]))
   end
 
+  do
+    env.Reset()
+    input.focused = false
+    env.Fire(input, "OnEditFocusGained")
+    env.Fire(input, "OnEditFocusLost")
+    env.blizzardActiveWindow = {}
+    local spell = "|Hspell:123|h[Spell]|h"
+    _G.ChatEdit_InsertLink(spell)
+    _G.SetItemRef("spell:123", spell, "LeftButton")
+    assert(#env.inserts == 0, "a spell shift-clicked into chat should not also be inserted in the last draft")
+    env.blizzardActiveWindow = nil
+    env.Fire(input, "OnHide")
+    input.focused = true
+  end
+
   -- test_no_gettime_keeps_legacy_behavior
   do
     env.Reset()

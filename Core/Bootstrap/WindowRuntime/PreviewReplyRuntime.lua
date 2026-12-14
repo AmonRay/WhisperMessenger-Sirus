@@ -66,7 +66,15 @@ function PreviewReplyRuntime.Create(options)
   end
 
   local function saveDraft(meta, text)
-    setDraft(meta.conversationKey, text)
+    local key = meta.conversationKey
+    if key == nil or not Guards.IsNonEmptyString(text) then
+      return
+    end
+    setDraft(key, text)
+    local composer = runtime.window and runtime.window.composer
+    if runtime.activeConversationKey == key and composer and composer.loadDraft then
+      composer.loadDraft(text)
+    end
   end
 
   local function dismissThrough(meta)
@@ -79,9 +87,7 @@ function PreviewReplyRuntime.Create(options)
     if key == nil or Guards.IsRefused(runtime) then
       return false
     end
-    if Guards.IsNonEmptyString(text) then
-      setDraft(key, text)
-    end
+    saveDraft(meta, text)
     return openConversation(key) == true
   end
 

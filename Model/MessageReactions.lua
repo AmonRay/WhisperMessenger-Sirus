@@ -41,6 +41,15 @@ function MessageReactions.IsEligible(message, channelOverride)
     and message.delivery ~= "blocked"
 end
 
+local function applyIdentity(state, message, metadata)
+  message.wireId = metadata.wireId
+  local index = state.store and state.store.wireIdIndex
+  if index then
+    index:record(message.wireId)
+  end
+  MessageParts.ApplyMetadata(message, metadata)
+end
+
 function MessageReactions.AttachIncomingIdentity(state, senderKey, conversationKey, message, now, correlationText)
   if type(state) ~= "table" or type(senderKey) ~= "string" or type(message) ~= "table" then
     return false
@@ -52,8 +61,7 @@ function MessageReactions.AttachIncomingIdentity(state, senderKey, conversationK
   if type(metadataQueue) == "table" then
     for index, entry in ipairs(metadataQueue) do
       if (entry.conversationKey == nil or entry.conversationKey == conversationKey) and entry.metadata.sourceFingerprint == fingerprint then
-        message.wireId = entry.metadata.wireId
-        MessageParts.ApplyMetadata(message, entry.metadata)
+        applyIdentity(state, message, entry.metadata)
         table.remove(metadataQueue, index)
         if #metadataQueue == 0 then
           runtime.identityMetadata[senderKey] = nil
@@ -82,8 +90,7 @@ function MessageReactions.RecordIdentity(state, senderKey, conversationKey, meta
   if type(messageQueue) == "table" then
     for index, entry in ipairs(messageQueue) do
       if (conversationKey == nil or entry.conversationKey == conversationKey) and entry.sourceFingerprint == metadata.sourceFingerprint then
-        entry.message.wireId = metadata.wireId
-        MessageParts.ApplyMetadata(entry.message, metadata)
+        applyIdentity(state, entry.message, metadata)
         table.remove(messageQueue, index)
         if #messageQueue == 0 then
           runtime.identityMessages[senderKey] = nil

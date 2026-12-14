@@ -171,7 +171,7 @@ function LinkHooksEnv.New(opts)
     env.hostShown = value
   end
 
-  function env.NewInput()
+  function env.NewInput(insert)
     local input = { focused = false, shown = true, scripts = {} }
     -- visible = false simulates the 3.3.5a lie: the box is on screen
     -- (IsShown true) yet IsVisible answers false.
@@ -187,7 +187,7 @@ function LinkHooksEnv.New(opts)
     function input.HasFocus(self)
       return self.focused
     end
-    function input.Insert(_self, text)
+    input.Insert = insert or function(_self, text)
       table.insert(env.inserts, text)
     end
     function input.HookScript(self, event, fn)

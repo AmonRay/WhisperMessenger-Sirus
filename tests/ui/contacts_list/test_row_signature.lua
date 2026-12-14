@@ -231,7 +231,7 @@ return function()
   do
     local item = newItem()
     local row = stored(item)
-    Localization.Configure({ language = "deDE" })
+    Localization.Configure({ language = "ruRU" })
     local ok = matches(row, item)
     Localization.Configure({ language = "auto" })
     assert(ok == false, "a language change should break the match")

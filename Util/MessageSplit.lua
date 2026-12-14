@@ -5,6 +5,7 @@ end
 
 -- Splits a message into whisper-sized parts without cutting a word, a link,
 -- an escape code or a UTF-8 character.
+local WeakAuraLinks = ns.WeakAuraLinks or require("WhisperMessenger.Util.WeakAuraLinks")
 local MessageSplit = {}
 
 local stringByte = string.byte
@@ -85,7 +86,7 @@ local function unitEnd(text, index)
   if byte == PIPE then
     finish = escapeEnd(text, index)
   elseif byte == OPEN_BRACKET then
-    finish = find(text, CLASSIC_QUEST_PATTERN, index)
+    finish = WeakAuraLinks.EndAt(text, index) or find(text, CLASSIC_QUEST_PATTERN, index)
   end
   return finish or characterEnd(text, index), false
 end
@@ -93,10 +94,14 @@ end
 -- Calls emit(first, last, join) for each part's byte range.
 local function pack(text, partBytes, emit)
   local length = #text
+  local indent = find(text, "^%s+", 1)
   local partStart = 1
+  if indent and indent < length and unitEnd(text, indent + 1) > partBytes then
+    partStart = indent + 1
+  end
   local join
   local lastSpaceStart, lastSpaceEnd
-  local index = 1
+  local index = partStart
 
   local function emitPart(last, nextStart, nextJoin)
     emit(partStart, last, join)

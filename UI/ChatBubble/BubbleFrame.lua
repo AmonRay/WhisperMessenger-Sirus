@@ -290,7 +290,7 @@ function BubbleFrame.CreateBubble(factory, parent, message, options)
   textFS:SetJustifyH("LEFT")
   textFS:SetText(displayText)
   textFS:SetPoint("TOPLEFT", frame, "TOPLEFT", pH, -pV - quoteHeight)
-  LinkOverlay.Sync(frame, textFS, displayText)
+  LinkOverlay.Sync(frame, textFS, displayText, frame._wmPersistentFactory)
 
   -- Censored message indicator
   local CENSORED_LABEL_HEIGHT = 12

@@ -138,7 +138,12 @@ return function()
   assert(registeredHooks.SetItemRef ~= nil, "expected SetItemRef hook registered")
   composer.input:SetText("")
   local questTextFromChat = "|cffffff00|Hquest:78307:80|h[To Khaz Algar!]|h|r"
+  local savedModifiedClick = rawget(_G, "IsModifiedClick")
+  rawset(_G, "IsModifiedClick", function(action)
+    return action == "CHATLINK" and 1 or nil
+  end)
   registeredHooks.SetItemRef("quest:78307:80", questTextFromChat, "LeftButton")
+  rawset(_G, "IsModifiedClick", savedModifiedClick)
   assert(composer.input:GetText() == questTextFromChat, "expected SetItemRef to insert quest hyperlink text")
 
   -- Cleanup

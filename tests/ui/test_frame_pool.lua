@@ -140,7 +140,9 @@ return function()
     frame._wmOnReact = function() end
     frame._wmPlayerMenuMessage = message
     frame._wmPlayerMenuOpener = function() end
-    frame._wmContextMenuOptions = { message = message }
+    frame._wmOnResend = function() end
+    frame._wmCanResend = function() end
+    frame._wmContextMenuOptions = { message = message, onResend = frame._wmOnResend }
     frame._copyButton = {
       _wmCopyMessage = message,
       _wmCopyText = function() end,
@@ -151,6 +153,7 @@ return function()
     assert(frame._wmMessage == nil, "released frame must not retain bound message")
     assert(frame._wmOnReact == nil, "released frame must not retain render callback")
     assert(frame._wmContextMenuOptions.message == nil, "released menu state must not retain message")
+    assert(frame._wmContextMenuOptions.onResend == nil and frame._wmOnResend == nil and frame._wmCanResend == nil, "release repeat callbacks")
     assert(frame._copyButton._wmCopyMessage == nil, "released copy state must not retain message")
     assert(frame._wmPlayerMenuMessage == nil, "released player-menu state must not retain message")
     assert(frame._wmPlayerMenuOpener == nil, "released player-menu state must not retain callback")

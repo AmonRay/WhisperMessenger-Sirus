@@ -3,6 +3,7 @@ if type(ns) ~= "table" then
   ns = {}
 end
 
+local WeakAuraLinks = ns.WeakAuraLinks or require("WhisperMessenger.Util.WeakAuraLinks")
 local QuestLinkText = {}
 
 -- Classic shift-click of a quest from the quest log inserts a plain string in
@@ -61,11 +62,8 @@ function QuestLinkText.Serialize(text)
   end)
   return result
 end
-function QuestLinkText.CanonicalizeForTransport(text)
-  if type(text) ~= "string" then
-    return text
-  end
-  local canonical = QuestLinkText.Serialize(text)
+
+local function canonicalizeSegment(canonical)
   canonical = string.gsub(canonical, CLASSIC_QUEST_LEVEL_PATTERN, function(_, name)
     return "[" .. name .. "]"
   end)
@@ -75,7 +73,14 @@ function QuestLinkText.CanonicalizeForTransport(text)
   return canonical
 end
 
-function QuestLinkText.Rewrite(text)
+function QuestLinkText.CanonicalizeForTransport(text)
+  if type(text) ~= "string" then
+    return text
+  end
+  return WeakAuraLinks.Process(QuestLinkText.Serialize(text), canonicalizeSegment)
+end
+
+function QuestLinkText.Rewrite(text, showWeakAuras)
   if type(text) ~= "string" then
     return text
   end
@@ -83,18 +88,22 @@ function QuestLinkText.Rewrite(text)
     return text
   end
 
+  if string.find(text, "|h[WeakAuras: ", 1, true) then
+    text = string.gsub(text, "|cffffff00|Hquest:(%d+):0|h(%[WeakAuras: [^%s|%[%]]+ %- [^%[%]|]+)%]|h|r", "%2 (%1)]")
+  end
+  local formatShare = showWeakAuras and WeakAuraLinks.Format
   local output = {}
   local cursor = 1
 
   while cursor <= #text do
     local hyperlinkStart, hyperlinkEnd = string.find(text, "|H.-|h.-|h", cursor)
     if hyperlinkStart == nil then
-      table.insert(output, rewriteSegment(string.sub(text, cursor)))
+      table.insert(output, WeakAuraLinks.Process(string.sub(text, cursor), rewriteSegment, formatShare))
       break
     end
 
     if hyperlinkStart > cursor then
-      table.insert(output, rewriteSegment(string.sub(text, cursor, hyperlinkStart - 1)))
+      table.insert(output, WeakAuraLinks.Process(string.sub(text, cursor, hyperlinkStart - 1), rewriteSegment, formatShare))
     end
 
     table.insert(output, string.sub(text, hyperlinkStart, hyperlinkEnd))

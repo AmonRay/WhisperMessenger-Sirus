@@ -89,28 +89,6 @@ function StoreRetention.EvictOldest(state, protectedKey)
   return nil
 end
 
-local function earlierBoundary(current, timestamp, maxAge)
-  if type(timestamp) ~= "number" or timestamp == 0 or type(maxAge) ~= "number" then
-    return current
-  end
-  local candidate = timestamp + maxAge
-  if current == nil or candidate < current then
-    return candidate
-  end
-  return current
-end
-
-local function findMessageRetentionBoundary(conversation, maxAge)
-  local boundary
-  for _, message in ipairs(conversation.messages or {}) do
-    -- Queued messages never expire, so they set no boundary.
-    if not Retention.IsQueued(message) then
-      boundary = earlierBoundary(boundary, message.sentAt, maxAge)
-    end
-  end
-  return boundary or math.huge
-end
-
 local function expireConversationMessages(state, key, conversation, now, force)
   state.messageRetentionAt = state.messageRetentionAt or {}
   if conversation.pinned then
@@ -119,25 +97,24 @@ local function expireConversationMessages(state, key, conversation, now, force)
   end
 
   local boundary = state.messageRetentionAt[key]
-  if boundary == nil then
-    boundary = findMessageRetentionBoundary(conversation, state.config.messageMaxAge)
+  if force or boundary == nil or type(now) ~= "number" or now > boundary then
+    local _, nextBoundary = Retention.ExpireMessages(conversation.messages, state.config.messageMaxAge, now)
+    state.messageRetentionAt[key] = nextBoundary
   end
-  if force or type(now) ~= "number" or now > boundary then
-    Retention.ExpireMessages(conversation.messages, state.config.messageMaxAge, now)
-    boundary = findMessageRetentionBoundary(conversation, state.config.messageMaxAge)
-  end
-  state.messageRetentionAt[key] = boundary
 end
 
 -- Runs after every append to conversation `key`.
 function StoreRetention.AfterAppend(state, key, conversation, message)
+  if state.wireIdIndex and message.wireId then
+    state.wireIdIndex:record(message.wireId)
+  end
   local now = type(state.now) == "function" and state.now() or message.sentAt
   Retention.TrimMessages(conversation.messages, state.config.maxMessagesPerConversation)
 
   state.messageRetentionAt = state.messageRetentionAt or {}
   local trackedBoundary = state.messageRetentionAt[key]
   if not conversation.pinned and trackedBoundary ~= nil then
-    state.messageRetentionAt[key] = earlierBoundary(trackedBoundary, message.sentAt, state.config.messageMaxAge)
+    state.messageRetentionAt[key] = Retention.EarlierBoundary(trackedBoundary, message.sentAt, state.config.messageMaxAge)
   end
 
   -- The cross-conversation sweep is throttled: a busy chat appends many lines

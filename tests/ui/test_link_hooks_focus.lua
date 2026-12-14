@@ -154,6 +154,35 @@ return function()
     assert(#env.inserts == 1, "SetItemRef hook should insert when focused")
   end
 
+  do
+    reset(true)
+    local modified = rawget(_G, "IsModifiedClick")
+    rawset(_G, "IsModifiedClick", function()
+      return false
+    end)
+    _G.SetItemRef("item:12345", itemLink, "LeftButton")
+    rawset(_G, "IsModifiedClick", modified)
+    assert(#env.inserts == 0, "a plain item click must not change the draft")
+  end
+
+  do
+    reset(true)
+    local modified = rawget(_G, "IsModifiedClick")
+    rawset(_G, "IsModifiedClick", function(action)
+      return action == "DRESSUP" and 1 or nil
+    end)
+    _G.SetItemRef("item:12345", itemLink, "LeftButton")
+    rawset(_G, "IsModifiedClick", modified)
+    assert(#env.inserts == 0, "a dressing room click must not change the draft")
+  end
+
+  do
+    reset(true)
+    env.blizzardActiveWindow = input
+    _G.SetItemRef("item:12345", itemLink, "LeftButton")
+    assert(#env.inserts == 1 and env.inserts[1] == itemLink, "a composer reported as active should still accept a shift-click")
+  end
+
   -- test_set_item_ref_hook_does_nothing_while_suspended
   do
     reset(true)

@@ -4,6 +4,7 @@ if type(ns) ~= "table" then
 end
 
 local WrathTimer = ns.WrathCompatTimer or require("WhisperMessenger.Core.WrathCompat.Timer")
+local WeakAuraLinks = ns.WeakAuraLinks or require("WhisperMessenger.Util.WeakAuraLinks")
 
 -- Side-channel for quest links over character whispers.
 --
@@ -58,9 +59,10 @@ local function findNextQuestRef(text, cursor)
 end
 
 function QuestLinkExchange.Encode(text)
-  if type(text) ~= "string" or text == "" then
+  if type(text) ~= "string" or not string.find(text, "[", 1, true) then
     return nil
   end
+  text = WeakAuraLinks.WithoutShares(text)
 
   local parts = {}
   local seen = {}
@@ -204,13 +206,19 @@ function QuestLinkExchange.Splice(state, sender, text, now)
     -- envelope. We check that by ensuring no `|h` follows the closing
     -- bracket immediately (hyperlink form ends with `]|h|r`).
     local replaced = false
-    local rewritten = string.gsub(result, pattern .. "(.?.?)", function(suffix)
-      if suffix == "|h" then
-        return nil
+    local rewritten = WeakAuraLinks.Process(result, function(segment)
+      if replaced then
+        return segment
       end
-      replaced = true
-      return buildHyperlink(entry.id, entry.name) .. suffix
-    end, 1)
+      local updated = string.gsub(segment, pattern .. "(.?.?)", function(suffix)
+        if suffix == "|h" then
+          return nil
+        end
+        replaced = true
+        return buildHyperlink(entry.id, entry.name) .. suffix
+      end, 1)
+      return updated
+    end)
     if replaced then
       result = rewritten
       table.remove(inbox, index)

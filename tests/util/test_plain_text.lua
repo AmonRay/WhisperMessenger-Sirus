@@ -2,6 +2,15 @@ local PlainText = require("WhisperMessenger.Util.PlainText")
 
 -- Chat text without WoW's escape codes: what a player would type back.
 return function()
+  do
+    for _, text in ipairs({ "", " \t ", "|cFFFF0000|r", " |cnIQ4: |r", "|cffaabbcc |r|n|cffffffff|r" }) do
+      assert(not PlainText.HasContent(text), "formatting alone is not visible: " .. text)
+    end
+    for _, text in ipairs({ "||", "||r", "|cabc", "|Araid-icon:16:16|a", "|cffaabbcc|Ticon:16|t|r", "|Hitem:1|h[Item]|h" }) do
+      assert(PlainText.HasContent(text), "visible content must be retained: " .. text)
+    end
+  end
+
   -- test_strips_color_codes
   do
     assert(PlainText.Strip("|cffff0000red|r text") == "red text", "color codes are dropped")

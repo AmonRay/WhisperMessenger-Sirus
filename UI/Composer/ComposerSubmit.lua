@@ -4,6 +4,7 @@ if type(ns) ~= "table" then
 end
 
 local SlashCommand = ns.ComposerSlashCommand or require("WhisperMessenger.UI.Composer.SlashCommand")
+local PlainText = ns.PlainText or require("WhisperMessenger.Util.PlainText")
 
 -- Sending what the player typed: a slash command runs through the chat box,
 -- anything else goes out as a whisper, and the composer clears on success.
@@ -32,7 +33,7 @@ function ComposerSubmit.Create(parts)
     if parts.isDisabled() then
       return false
     end
-    if type(text) ~= "string" or text == "" then
+    if not PlainText.HasContent(text) then
       return false
     end
 

@@ -147,6 +147,9 @@ function Bootstrap.Initialize(factory, options)
     })
   end
   local Localization = loadModule("WhisperMessenger.Locale.Localization", "Localization")
+  if accountState.settings.interfaceLanguage and Localization.NormalizeLanguage then
+    accountState.settings.interfaceLanguage = Localization.NormalizeLanguage(accountState.settings.interfaceLanguage)
+  end
   if Localization.Configure then
     Localization.Configure({
       language = accountState.settings.interfaceLanguage or "auto",

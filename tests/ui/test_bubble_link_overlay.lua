@@ -18,13 +18,18 @@ return function()
   -- Bubbles on a legacy client get a SimpleHTML twin that takes link clicks.
   do
     local frame = legacyFrame(factory)
-    BubbleStructure.createStructure(frame, factory)
+    local _, _, textFS = BubbleStructure.createStructure(frame, factory)
+    assert(frame._linkHTML == nil, "plain bubbles should not allocate a SimpleHTML frame")
+    assert(not LinkOverlay.Sync(frame, textFS, "Привет", factory))
+    assert(not LinkOverlay.Sync(frame, textFS, "|Hbroken", factory))
+    assert(frame._linkHTML == nil, "a partial link cannot be clicked")
+    assert(LinkOverlay.Sync(frame, textFS, LINK, factory))
     local html = frame._linkHTML
     assert(html ~= nil, "expected a link twin on a 3.3.5a frame")
     assert(html.frameType == "SimpleHTML", "expected the twin to be SimpleHTML, got " .. tostring(html.frameType))
     assert(type(html.scripts.OnHyperlinkClick) == "function", "twin should handle link clicks")
     assert(type(html.scripts.OnHyperlinkEnter) == "function", "twin should show link tooltips")
-    assert(html:IsShown() == false, "twin starts hidden")
+    assert(html:IsShown(), "the first real link activates the overlay")
   end
 
   -- Modern frames keep firing link scripts themselves: no twin. (Skipped when
@@ -33,7 +38,8 @@ return function()
     local frame = factory.CreateFrame("Frame", nil, nil)
     local FlavorCompat = require("WhisperMessenger.Core.FlavorCompat")
     if FlavorCompat.isWrath335 ~= true then
-      BubbleStructure.createStructure(frame, factory)
+      local _, _, textFS = BubbleStructure.createStructure(frame, factory)
+      assert(not LinkOverlay.Sync(frame, textFS, LINK, factory))
       assert(frame._linkHTML == nil, "no twin when the frame fires link scripts")
     end
   end
@@ -45,7 +51,7 @@ return function()
     textFS:SetTextColor(0.5, 0.6, 0.7, 1)
     textFS:SetWidth(200)
     textFS:SetText("wts " .. LINK)
-    assert(LinkOverlay.Sync(frame, textFS, "wts " .. LINK) == true, "expected the twin to render")
+    assert(LinkOverlay.Sync(frame, textFS, "wts " .. LINK, factory) == true, "expected the twin to render")
     local html = frame._linkHTML
     assert(html.text == "wts " .. LINK, "twin should carry the same text")
     assert(html:IsShown() == true, "twin should show for linked text")
@@ -58,12 +64,14 @@ return function()
     assert(LinkOverlay.Sync(frame, textFS, "hello") == false, "plain text needs no twin")
     assert(html:IsShown() == false, "twin should hide for plain text")
     assert(textFS.alpha == 1, "FontString should be visible again")
+    assert(LinkOverlay.Sync(frame, textFS, LINK, factory) and frame._linkHTML == html, "links should reuse the same overlay")
   end
 
   -- Bubble mouse scripts still fire over the text.
   do
     local frame = legacyFrame(factory)
-    BubbleStructure.createStructure(frame, factory)
+    local _, _, textFS = BubbleStructure.createStructure(frame, factory)
+    LinkOverlay.Sync(frame, textFS, LINK, factory)
     local got = nil
     frame:SetScript("OnMouseUp", function(self, button)
       got = { self = self, button = button }
@@ -82,7 +90,8 @@ return function()
       clicked = link
     end)
     local frame = legacyFrame(factory)
-    BubbleStructure.createStructure(frame, factory)
+    local _, _, textFS = BubbleStructure.createStructure(frame, factory)
+    LinkOverlay.Sync(frame, textFS, LINK, factory)
     local ok, err = pcall(frame._linkHTML.scripts.OnHyperlinkClick, frame._linkHTML, "item:6948:0:0:0", LINK, "LeftButton")
     rawset(_G, "ChatFrameMixin", savedMixin)
     rawset(_G, "SetItemRef", savedRef)

@@ -120,23 +120,40 @@ local function refreshIncoming(conversation, messages)
   conversation.lastIncomingSender = nil
 end
 
-function OutgoingDelivery.Remove(store, conversationKey, message)
-  local conversation = Store.Find(store, conversationKey)
-  if conversation == nil or message == nil then
-    return false
+function OutgoingDelivery.CanRepeat(message)
+  return type(message) == "table"
+    and message.direction == "out"
+    and message.kind == "user"
+    and message.delivery == nil
+    and type(message.text) == "string"
+    and message.text ~= ""
+end
+
+function OutgoingDelivery.FindIndex(conversation, message)
+  local messages = conversation and conversation.messages
+  if messages == nil or message == nil then
+    return nil
   end
-  local messages = conversation.messages or {}
   for index = #messages, 1, -1 do
     if messages[index] == message then
-      table.remove(messages, index)
-      refreshActivity(conversation, messages)
-      if MessageMetadata.IsIncomingUser(message) then
-        refreshIncoming(conversation, messages)
-      end
-      return true
+      return index
     end
   end
-  return false
+  return nil
+end
+
+function OutgoingDelivery.Remove(store, conversationKey, message)
+  local conversation = Store.Find(store, conversationKey)
+  local index = OutgoingDelivery.FindIndex(conversation, message)
+  if not index then
+    return false
+  end
+  table.remove(conversation.messages, index)
+  refreshActivity(conversation, conversation.messages)
+  if MessageMetadata.IsIncomingUser(message) then
+    refreshIncoming(conversation, conversation.messages)
+  end
+  return true
 end
 
 -- Ids stay unique for records built in the same second.

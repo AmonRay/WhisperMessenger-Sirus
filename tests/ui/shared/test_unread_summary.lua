@@ -38,9 +38,9 @@ return function()
 
   -- test_text_is_translated
   do
-    Localization.Configure({ language = "deDE" })
+    Localization.Configure({ language = "ruRU" })
     local text = UnreadSummary.Format(2, 1)
     Localization.Configure({ language = "enUS" })
-    assert(text == "2 ungelesen, 1 auf Addon-Seiten", "deDE text, got " .. tostring(text))
+    assert(text == "2 непрочитанных, 1 на страницах аддонов", "ruRU text, got " .. tostring(text))
   end
 end
