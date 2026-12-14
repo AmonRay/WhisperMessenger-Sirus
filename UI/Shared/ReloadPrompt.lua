@@ -11,6 +11,44 @@ local ReloadPrompt = {}
 
 ReloadPrompt.DIALOG = "WHISPER_MESSENGER_RELOAD_UI"
 
+local REALM_CHOICE = "WHISPER_MESSENGER_REALM_CHOICE"
+local REALM_DELETE = "WHISPER_MESSENGER_REALM_DELETE"
+
+function ReloadPrompt.ShowRealmChoice(realm, count, decide)
+  if type(_G.StaticPopup_Show) ~= "function" or type(_G.StaticPopupDialogs) ~= "table" then
+    return false
+  end
+  local text = Localization.Text
+  local prompt = text("Old chats without a known realm: %d. Move all of them to %s? Choose Later to decide at your next login.")
+  _G.StaticPopupDialogs[REALM_DELETE] = {
+    text = "WhisperMessenger\n" .. string.format(text("Permanently delete %d unassigned chats? This cannot be undone."), count),
+    button1 = text("Delete"),
+    button2 = text("Cancel"),
+    OnAccept = function()
+      decide(false)
+    end,
+    timeout = 0,
+    whileDead = true,
+    hideOnEscape = true,
+  }
+  _G.StaticPopupDialogs[REALM_CHOICE] = {
+    text = "WhisperMessenger\n" .. string.format(prompt, count, realm),
+    button1 = text("Move here"),
+    button2 = text("Later"),
+    button3 = text("Delete"),
+    OnAccept = function()
+      decide(true)
+    end,
+    OnAlt = function()
+      _G.StaticPopup_Show(REALM_DELETE)
+    end,
+    timeout = 0,
+    whileDead = true,
+    hideOnEscape = true,
+  }
+  return _G.StaticPopup_Show(REALM_CHOICE) ~= nil
+end
+
 function ReloadPrompt.Show(text, onCancel, onAccept)
   if type(_G.StaticPopup_Show) ~= "function" then
     if onCancel then

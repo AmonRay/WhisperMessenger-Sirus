@@ -4,6 +4,8 @@ All releases: **2.2.x (current)**
 
 ## [Unreleased]
 
+- Chats, drafts, unread counts and blocked players are now separate for each Sirus realm. Connecting through a proxy opens the same history as a direct connection.
+- At login, you can move old chats with no known realm to the current realm, decide later or delete them after confirmation.
 - Fixed: after resetting notifications, changing the sound channel previews the default chime again.
 
 ## [2.2.0] - 2026-12-14

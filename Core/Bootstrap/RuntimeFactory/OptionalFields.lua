@@ -8,6 +8,10 @@ end
 local OptionalFields = {
   -- Identity the client may not know yet, or never reports.
   "activeConversationKey",
+  "database",
+  "realmKey",
+  "realmName",
+  "realmPromptShown",
   "localPlayerGuid",
   "localPlayerName",
   "localBnetAccountID",

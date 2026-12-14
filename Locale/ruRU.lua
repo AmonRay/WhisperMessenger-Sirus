@@ -4,6 +4,10 @@ if type(ns) ~= "table" then
 end
 
 local Russian = {
+  ["Old chats without a known realm: %d. Move all of them to %s? Choose Later to decide at your next login."] = "Старых чатов без привязки к реалму найдено %d. Перенести их все на %s? Если выбрать «Позже», вопрос появится при следующем входе.",
+  ["Permanently delete %d unassigned chats? This cannot be undone."] = "Удалить старые чаты без привязки к реалму (%d)? Отменить удаление нельзя.",
+  ["Move here"] = "Перенести",
+  ["Later"] = "Позже",
   -- General settings
   ["General Settings"] = "Общие настройки",
   ["Configure message storage, retention, and interface language."] = "Настройте хранение сообщений, сроки хранения и язык интерфейса.",
