@@ -224,6 +224,9 @@ UI\ChatBubble\BubbleStructure.lua
 UI\ChatBubble\PlayerMenuClick.lua
 UI\ChatBubble\BubbleIcon.lua
 UI\ChatBubble\ReactionPicker.lua
+UI\TwitchEmotes\Source.lua
+UI\TwitchEmotes\Markup.lua
+UI\TwitchEmotes\Animator.lua
 UI\ChatBubble\ContextMenu\ManualCopy\PopupUI\Resolvers.lua
 UI\ChatBubble\ContextMenu\ManualCopy\PopupUI\StylingCommon.lua
 UI\ChatBubble\ContextMenu\ManualCopy\PopupUI\ButtonStyling.lua
@@ -316,6 +319,10 @@ UI\Composer\ChatLinkSources.lua
 UI\Composer\LinkHooks.lua
 UI\Composer\Popover.lua
 UI\Composer\EmojiPicker.lua
+UI\Composer\TwitchEmoteGrid.lua
+UI\Composer\ComposerTwitchSuggest.lua
+UI\Composer\ComposerTwitchSuggestPopup.lua
+UI\Composer\ComposerTwitchSuggestWiring.lua
 UI\Composer\QuickReplyPicker.lua
 UI\Composer\LauncherButton.lua
 UI\Composer\ComposerLayout.lua
@@ -347,6 +354,8 @@ UI\ToggleIcon\PreviewReplyHold.lua
 UI\ToggleIcon\PreviewCard.lua
 UI\ToggleIcon\IncomingPreview.lua
 UI\ToggleIcon\PulseGlow.lua
+UI\ToggleIcon\ScreenEdgeGlow.lua
+UI\ToggleIcon\ScreenEdgeSurface.lua
 UI\ToggleIcon\Desaturation.lua
 UI\ToggleIcon\IconClick.lua
 UI\ToggleIcon\SquareEffects.lua
@@ -370,6 +379,8 @@ UI\MessengerWindow\WindowBounds.lua
 UI\MessengerWindow\ChromeBuilder\IconButtonStyle.lua
 UI\MessengerWindow\ChromeBuilder\WindowShadow.lua
 UI\MessengerWindow\ChromeBuilder\BlizzardChrome.lua
+UI\MessengerWindow\ChromeBuilder\ScreenEdgeBorder.lua
+UI\MessengerWindow\ChromeBuilder\ScreenEdgeTabBand.lua
 UI\MessengerWindow\ChromeBuilder\RetailChrome.lua
 UI\MessengerWindow\ChromeBuilder\ModernChrome.lua
 UI\MessengerWindow\ChromeBuilder\Buttons.lua
@@ -482,6 +493,8 @@ UI\MessengerWindow\MessengerWindow\CompactDock.lua
 UI\MessengerWindow\MessengerWindow\WindowGrowAnimation.lua
 UI\MessengerWindow\MessengerWindow\CompactDockFlow.lua
 UI\MessengerWindow\MessengerWindow\CompactWiring.lua
+UI\MessengerWindow\MessengerWindow\EdgeSlide.lua
+UI\MessengerWindow\MessengerWindow\EdgeWiring.lua
 UI\MessengerWindow\MessengerWindow\DockWiring.lua
 UI\MessengerWindow\MessengerWindow\WindowShell.lua
 UI\MessengerWindow\MessengerWindow\ComposerRuntime.lua
@@ -526,12 +539,14 @@ Core\Bootstrap\LifecycleHandlers\ScanFieldDiff.lua
 Core\Bootstrap\LifecycleHandlers\ScanSignature.lua
 Core\Bootstrap\LifecycleHandlers\BNetRekey.lua
 Core\Bootstrap\CharacterMergeRemap.lua
+Core\Bootstrap\LifecycleHandlers\Logout.lua
 Core\Bootstrap\LifecycleHandlers\Presence.lua
 Core\Bootstrap\LifecycleHandlers\GroupMembership.lua
 Core\Bootstrap\LifecycleHandlers\RelationshipRefresh.lua
 Core\Bootstrap\LifecycleHandlers.lua
 Core\Bootstrap\AutoOpenHooks.lua
 Core\Bootstrap\WindowRuntime\GameWhisperTab.lua
+Core\Bootstrap\WindowRuntime\ChatRemoval.lua
 Core\Bootstrap\GameChatRead.lua
 Core\Bootstrap\AutoOpenCoordinator\ConversationOps.lua
 Core\Bootstrap\AutoOpenCoordinator\EditBoxInterop.lua
@@ -569,6 +584,7 @@ Core\Bootstrap\WindowRuntime\LiveThemeSync.lua
 Core\Bootstrap\WindowRuntime\GrowSource.lua
 Core\Bootstrap\WindowRuntime\IconMode.lua
 Core\Bootstrap\WindowRuntime\Surfaces.lua
+Core\Bootstrap\WindowRuntime\ScreenEdgeSetting.lua
 Core\Bootstrap\WindowRuntime\WindowBuilder.lua
 Core\Bootstrap\WindowRuntime\WindowActions.lua
 Core\Bootstrap\WindowRuntime\Flows.lua

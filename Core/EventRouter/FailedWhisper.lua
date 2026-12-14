@@ -35,6 +35,23 @@ local function applyRosterIdentity(state, record)
   end
 end
 
+-- The game just said they are not playing: that beats an earlier whisper's
+-- proof of life, which would otherwise keep them online for minutes.
+local function markOffline(state, guid)
+  if guid == nil then
+    return
+  end
+  state.availabilityByGUID = state.availabilityByGUID or {}
+  local existing = state.availabilityByGUID[guid]
+  local offline = Availability.FromStatus("Offline")
+  -- time() like a /who answer's whoAreaAt: only a newer /who shows them again.
+  offline.notPlayingAt = type(_G.time) == "function" and _G.time() or nil
+  state.availabilityByGUID[guid] = offline
+  if (existing == nil or existing.status ~= "Offline") and type(state.onAvailabilityChanged) == "function" then
+    state.onAvailabilityChanged(guid)
+  end
+end
+
 -- text has already passed the router's secret-value guard.
 function FailedWhisper.Handle(state, text)
   local template = _G.ERR_CHAT_PLAYER_NOT_FOUND_S
@@ -77,6 +94,7 @@ function FailedWhisper.Handle(state, text)
   if conversation then
     conversation.conversationKey = conversationKey
   end
+  markOffline(state, record.guid or (conversation and conversation.guid))
   return conversation
 end
 
