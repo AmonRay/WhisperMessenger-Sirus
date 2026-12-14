@@ -197,6 +197,7 @@ local function reportFailure(runtime, payload, refreshWindow)
 end
 
 local function finishSent(runtime, payload, wireId, refreshWindow)
+  LivePresence.ShareFaction(runtime, payload, dispatchReactionMetadata)
   -- Only known addon users get the reply link; the whisper stays plain text.
   if LivePresence.HasPeer(runtime, payload.conversationKey) then
     dispatchReactionMetadata(runtime, payload, MessageReplies.EncodeLink(wireId, payload.replyTo))

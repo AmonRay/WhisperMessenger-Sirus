@@ -6,6 +6,7 @@ end
 -- How a stored message updates its conversation record: activity and
 -- last-incoming fields, contact metadata, and per-message compaction.
 local MessageMetadata = {}
+local Factions = ns.IdentityFactions or require("WhisperMessenger.Model.Identity.Factions")
 
 local WHISPER_CHANNELS = { WOW = true, BN = true }
 
@@ -157,6 +158,13 @@ function MessageMetadata.ApplyContact(state, key, conversation, message)
     conversation.factionName = message.factionName or conversation.factionName
   end
   conversation.channel = message.channel or conversation.channel or "WOW"
+  if conversation.channel == "WOW" and Factions.IsSirus() then
+    if oldGuid and oldGuid ~= conversation.guid then
+      conversation.sirusFaction = nil
+    end
+    conversation.factionName = conversation.sirusFaction
+    Factions.Observe(conversation, conversation.guid)
+  end
   conversation.bnetAccountID = message.bnetAccountID or conversation.bnetAccountID
   conversation.battleTag = message.battleTag or conversation.battleTag
   conversation.gameAccountName = message.gameAccountName or conversation.gameAccountName

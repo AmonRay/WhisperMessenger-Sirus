@@ -9,6 +9,7 @@ local Textures = {
   class_icon_prefix = "Interface\\ICONS\\ClassIcon_",
   faction_alliance = "Interface\\ICONS\\PVPCurrency-Honor-Alliance",
   faction_horde = "Interface\\ICONS\\PVPCurrency-Honor-Horde",
+  faction_renegade = "Interface\\Timer\\Renegade-Logo",
   bnet_icon = "Interface\\FriendsFrame\\UI-Toast-ChatInviteIcon",
   -- Neutral portrait for a contact whose class is not known yet (a fresh
   -- whisper from a player who is offline, for example). The Battle.net
@@ -179,8 +180,23 @@ local function FactionIcon(factionName)
     return Textures.faction_alliance
   elseif factionName == "Horde" then
     return Textures.faction_horde
+  elseif factionName == "Renegade" then
+    return Textures.faction_renegade
   end
   return nil
+end
+
+local function ApplyFactionIcon(texture, path)
+  local atlas = "objectivewidget-icon-Renegade"
+  local api = _G.C_Texture
+  if path == Textures.faction_renegade and texture.SetAtlas and api and api.GetAtlasInfo and api.GetAtlasInfo(atlas) then
+    texture:SetAtlas(atlas, false)
+    return
+  end
+  texture:SetTexture(path)
+  if texture.SetTexCoord then
+    texture:SetTexCoord(0, 1, 0, 1)
+  end
 end
 
 --- Map ChannelType constant to a representative icon texture.
@@ -249,6 +265,7 @@ local ThemeTextures = {
   ApplyFallbackIcon = ApplyFallbackIcon,
   NormalizeClassTag = NormalizeClassTag,
   FactionIcon = FactionIcon,
+  ApplyFactionIcon = ApplyFactionIcon,
   ChannelIcon = ChannelIcon,
 }
 

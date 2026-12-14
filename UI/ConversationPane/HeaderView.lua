@@ -261,7 +261,7 @@ function HeaderView.Refresh(view, selectedContact, conversation, status)
     if view.headerFactionIcon then
       local factionPath = showFaction and selectedContact.factionName and Theme.FactionIcon(selectedContact.factionName) or nil
       if factionPath then
-        view.headerFactionIcon:SetTexture(factionPath)
+        Theme.ApplyFactionIcon(view.headerFactionIcon, factionPath)
         view.headerFactionIcon:Show()
       else
         view.headerFactionIcon:Hide()

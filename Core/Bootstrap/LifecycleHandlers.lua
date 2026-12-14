@@ -16,6 +16,7 @@ local MessageReactions = ns.MessageReactions or require("WhisperMessenger.Model.
 local RestrictedActions = ns.BootstrapRestrictedActions or require("WhisperMessenger.Core.Bootstrap.RestrictedActions")
 local Common = ns.BootstrapLifecycleHandlersCommon or require("WhisperMessenger.Core.Bootstrap.LifecycleHandlers.Common")
 local LifecycleHandlers = {}
+local Factions = ns.IdentityFactions or require("WhisperMessenger.Model.Identity.Factions")
 
 local function offerOldChats(runtime)
   if not runtime or not runtime.realmKey or runtime.realmPromptShown then
@@ -161,10 +162,12 @@ local function handle(Bootstrap, event, deps, ...)
   end
 
   if event == "ZONE_CHANGED_NEW_AREA" then
+    Factions.RefreshPlayer(Bootstrap.runtime)
     return Competitive.handleZoneChangedNewArea(Bootstrap, deps)
   end
 
   if event == "PLAYER_ENTERING_WORLD" then
+    Factions.RefreshPlayer(Bootstrap.runtime)
     local handled = Presence.handlePlayerEnteringWorld(Bootstrap, deps)
     GroupMembership.handleGroupRosterUpdate(Bootstrap)
     offerOldChats(Bootstrap.runtime)

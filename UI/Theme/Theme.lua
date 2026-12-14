@@ -65,6 +65,7 @@ Theme.ClassIcon = ThemeTextures.ClassIcon
 Theme.ApplyClassIcon = ThemeTextures.ApplyClassIcon
 Theme.ApplyFallbackIcon = ThemeTextures.ApplyFallbackIcon
 Theme.FactionIcon = ThemeTextures.FactionIcon
+Theme.ApplyFactionIcon = ThemeTextures.ApplyFactionIcon
 Theme.ChannelIcon = ThemeTextures.ChannelIcon
 Theme.RelationshipTint = ThemeTextures.RelationshipTint
 Theme.RelationshipAtlas = ThemeTextures.RelationshipAtlas

@@ -4,6 +4,7 @@ if type(ns) ~= "table" then
 end
 
 local Identity = ns.Identity or require("WhisperMessenger.Model.Identity")
+local Factions = ns.IdentityFactions or require("WhisperMessenger.Model.Identity.Factions")
 local Store = ns.ConversationStore or require("WhisperMessenger.Model.ConversationStore")
 local ChannelMessageStore = ns.ChannelMessageStore or require("WhisperMessenger.Model.ChannelMessageStore")
 local ContentDetector = ns.ContentDetector or require("WhisperMessenger.Core.ContentDetector")
@@ -21,7 +22,7 @@ local RuntimeFactory = {}
 -- Session maps keyed by conversation, declared in CreateRuntimeState and
 -- cleared here when a chat is removed: the alert throttle, "notify when
 -- online" state and the contacts known to run the addon.
-local SESSION_MAPS_BY_CONVERSATION = { "lastAlertAtByConversation", "onlineWatch", "livePresencePeers" }
+local SESSION_MAPS_BY_CONVERSATION = { "lastAlertAtByConversation", "onlineWatch", "livePresencePeers", "factionSent" }
 
 -- Every runtime field has a default in CreateRuntimeState or is named in
 -- OPTIONAL_FIELDS; tests/core/test_runtime_shape.lua fails on any other.
@@ -162,7 +163,7 @@ function RuntimeFactory.CreateRuntimeState(accountState, characterState, localPr
     localPlayerGuid = localPlayerGuid,
     localBnetAccountID = localBnetAccountID,
     getBNetInfo = getBNetInfo,
-    localFaction = options.localFaction or (type(_G["UnitFactionGroup"]) == "function" and _G["UnitFactionGroup"]("player") or nil),
+    localFaction = options.localFaction or Factions.Player(characterState),
     now = nowFn,
 
     -- Game APIs
@@ -196,6 +197,7 @@ function RuntimeFactory.CreateRuntimeState(accountState, characterState, localPr
     typingExpiryPending = {},
     typingOut = {},
     livePresencePeers = {},
+    factionSent = {},
     lastAlertAtByConversation = {},
     onlineWatch = {},
     relationshipCache = {},

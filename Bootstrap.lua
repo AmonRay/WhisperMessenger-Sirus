@@ -324,6 +324,7 @@ local function initializeRuntime()
   })
   _G.WhisperMessengerDB = Bootstrap.runtime.database
   _G.WhisperMessengerCharacterDB = Bootstrap.runtime.characterState
+  loadModule("WhisperMessenger.Model.Identity.Factions", "IdentityFactions").Watch(Bootstrap.runtime)
   loadModule("WhisperMessenger.Core.PublicApi", "PublicApi").Publish(Bootstrap.runtime)
 
   return Bootstrap.runtime

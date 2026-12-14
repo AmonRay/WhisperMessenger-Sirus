@@ -233,6 +233,7 @@ local Russian = {
   ["Controls how transparent the widget is when not hovered."] = "Управляет прозрачностью виджета, когда на него не наведён курсор.",
   ["Alliance"] = "Альянс",
   ["Horde"] = "Орда",
+  ["Renegade"] = "Ренегат",
   ["Party"] = "Группа",
   ["Raid"] = "Рейд",
   ["Instance (BG)"] = "Подземелье (Поле боя)",

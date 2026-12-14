@@ -4,6 +4,7 @@ if type(ns) ~= "table" then
 end
 
 local Theme = ns.Theme or require("WhisperMessenger.UI.Theme")
+local Factions = ns.IdentityFactions or require("WhisperMessenger.Model.Identity.Factions")
 local UIHelpers = ns.UIHelpers or require("WhisperMessenger.UI.Helpers")
 local GlyphCoverage = ns.ThemeGlyphCoverage or require("WhisperMessenger.UI.Theme.GlyphCoverage")
 local Badge = ns.Badge or require("WhisperMessenger.UI.Badge")
@@ -117,11 +118,7 @@ end
 -- Only cross-faction contacts get a badge; same-faction is the norm
 -- and the icon is noise. Unknown player faction keeps the icon visible.
 local function isPlayerFaction(faction)
-  local unitFactionGroup = _G.UnitFactionGroup
-  if type(unitFactionGroup) ~= "function" then
-    return false
-  end
-  return unitFactionGroup("player") == faction
+  return faction ~= "Renegade" and Factions.Player() == faction
 end
 
 function RowElements.updateFactionIcon(row, item, ns_ref)
@@ -132,7 +129,7 @@ function RowElements.updateFactionIcon(row, item, ns_ref)
   local inferredFaction = item.raceTag
       and (ns_ref and ns_ref.Identity and ns_ref.Identity.InferFaction and ns_ref.Identity.InferFaction(item.raceTag))
     or nil
-  local factionForIcon = inferredFaction or item.factionName
+  local factionForIcon = item.factionName == "Renegade" and "Renegade" or inferredFaction or item.factionName
   local reliableFaction = factionForIcon and Theme.FactionIcon(factionForIcon) or nil
   if reliableFaction and isPlayerFaction(factionForIcon) then
     reliableFaction = nil
@@ -155,7 +152,7 @@ function RowElements.updateFactionIcon(row, item, ns_ref)
   end
 
   if reliableFaction then
-    row.factionIcon:SetTexture(reliableFaction)
+    Theme.ApplyFactionIcon(row.factionIcon, reliableFaction)
     row.factionIcon:Show()
   else
     row.factionIcon:Hide()

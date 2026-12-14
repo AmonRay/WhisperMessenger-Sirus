@@ -4,6 +4,7 @@ if type(ns) ~= "table" then
 end
 
 local Identity = ns.Identity or require("WhisperMessenger.Model.Identity")
+local Factions = ns.IdentityFactions or require("WhisperMessenger.Model.Identity.Factions")
 local Store = ns.ConversationStore or require("WhisperMessenger.Model.ConversationStore")
 local QuestLinkExchange = ns.QuestLinkExchange or require("WhisperMessenger.Model.QuestLinkExchange")
 local QuestLinkText = ns.QuestLinkText or require("WhisperMessenger.Model.QuestLinkText")
@@ -112,6 +113,18 @@ end
 local function handleReactionMetadata(state, payload, isBattleNet)
   local metadata = MessageReactionProtocol.Decode(payload.text)
   local presence = metadata == nil and LivePresence.Decode(payload.text) or nil
+  if presence and presence.type == "faction" then
+    if isBattleNet or not Factions.IsSirus() or type(payload.playerName) ~= "string" then
+      return nil
+    end
+    local _, key = buildConversationContact(state, payload)
+    local chat = key and Store.Find(state.store, key)
+    if Factions.Remember(chat, presence.faction) then
+      LivePresence.RecordPeer(state, key)
+      return conversationWithKey(state, key), { presence = "faction" }
+    end
+    return nil
+  end
   local replyLink = metadata == nil and presence == nil and MessageReplies.DecodeLink(payload.text) or nil
   if metadata == nil and presence == nil and replyLink == nil then
     return nil

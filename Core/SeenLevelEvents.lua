@@ -4,6 +4,7 @@ if type(ns) ~= "table" then
 end
 
 local Identity = ns.Identity or require("WhisperMessenger.Model.Identity")
+local Factions = ns.IdentityFactions or require("WhisperMessenger.Model.Identity.Factions")
 local Store = ns.ConversationStore or require("WhisperMessenger.Model.ConversationStore")
 local SeenLevel = ns.SeenLevel or require("WhisperMessenger.Model.SeenLevel")
 local SenderLevelBackfill = ns.SenderLevelBackfill or require("WhisperMessenger.Model.SenderLevelBackfill")
@@ -86,6 +87,16 @@ end
 local function recordUnit(unit)
   if not _G.UnitIsPlayer(unit) then
     return
+  end
+  if Factions.IsSirus() then
+    local name = _G.UnitName(unit)
+    local key, chat = findWhisperChat(name)
+    if chat and Factions.Observe(chat, unit) then
+      scheduleRefresh(key)
+    end
+    if not enabled then
+      return
+    end
   end
   local guid = _G.UnitGUID(unit)
   local level = _G.UnitLevel(unit)
@@ -192,7 +203,9 @@ local function dispatch(rt, event, unit)
     pcall(recordUnit, "target")
   elseif event == "UPDATE_MOUSEOVER_UNIT" then
     pcall(recordUnit, "mouseover")
-  elseif event == "NAME_PLATE_UNIT_ADDED" or event == "UNIT_LEVEL" then
+  elseif event == "UNIT_FACTION" and unit == "player" then
+    Factions.RefreshPlayer(rt)
+  elseif event == "NAME_PLATE_UNIT_ADDED" or event == "UNIT_LEVEL" or event == "UNIT_FACTION" then
     pcall(recordUnit, unit)
   elseif event == "GROUP_ROSTER_UPDATE" then
     pcall(recordGroup)
@@ -257,12 +270,19 @@ end
 
 function SeenLevelEvents.SetEnabled(on)
   enabled = on == true
+  local frame = SeenLevelEvents._frame
   if not enabled then
     unregisterAll()
+  end
+  if frame and Factions.IsSirus() and not isSuspended() then
+    frame:RegisterEvent("UNIT_FACTION")
+    frame:RegisterEvent("PLAYER_TARGET_CHANGED")
+    frame:RegisterEvent("UPDATE_MOUSEOVER_UNIT")
+  end
+  if not enabled then
     keepWhoWindow()
     return
   end
-  local frame = SeenLevelEvents._frame
   if frame == nil or isSuspended() then
     return
   end

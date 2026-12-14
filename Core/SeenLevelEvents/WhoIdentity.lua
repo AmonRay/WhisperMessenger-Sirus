@@ -38,7 +38,9 @@ local function applyRace(conversation, raceName)
       return true
     end
     conversation.raceTag = nil
-    conversation.factionName = nil
+    if not Factions.IsSirus() then
+      conversation.factionName = nil
+    end
     return true
   end
   local changed = setField(conversation, "raceName", raceName)
