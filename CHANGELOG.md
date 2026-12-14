@@ -4,6 +4,8 @@ All releases: **2.1.x (current)**
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-14
+
 - Новое: звук уведомления по умолчанию — собственный громкий перезвон. Он громче встроенных звуков игры при той же громкости, потому что записан на полной шкале.
 - Новое: в «Уведомлениях» появился выбор канала звука: общая громкость, звуковые эффекты, окружение, музыка или диалоги. Канал действует на все звуки мессенджера, и предпросмотр играет сразу в выбранном канале.
 - Новое: в списке звуков первым идёт «Громкий перезвон». Прежние звуки и звуки других аддонов остались на месте.
@@ -32,3 +34,4 @@ All releases: **2.1.x (current)**
 - Fixed: Shift-click inserts a link once at the cursor. An ordinary click leaves your draft alone.
 - Fixed: spaces before a long link no longer go out as a separate whisper.
 - Sending several messages in a row is faster with a large chat history.
+
