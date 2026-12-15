@@ -105,10 +105,14 @@ return function()
 
   -- test_reset_restores_master
   do
-    local result, changes = build({ soundChannel = "Dialog" })
+    local result, changes = build({ soundChannel = "Dialog", notificationSound = "ping" })
     FindUI.click(FindUI.byLabel(result.frame, "Reset to Defaults"))
     assert(changes.soundChannel == "Master", "Reset restores Master, got " .. tostring(changes.soundChannel))
     assert(shownChannel(result) == "Master volume", "the row shows Master again")
+    local plays = recordPlays(function()
+      FindUI.click(optionByLabel(channelRow(result), "Music"))
+    end)
+    assert(#plays == 1 and plays[1].sound == OWN_FILE and plays[1].channel == "Music", "preview the reset sound on the new channel")
   end
 
   -- test_russian_localizes_channel_rows

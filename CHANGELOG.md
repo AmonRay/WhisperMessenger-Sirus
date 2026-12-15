@@ -4,6 +4,12 @@ All releases: **2.2.x (current)**
 
 ## [Unreleased]
 
+- Fixed: the new whisper dialog shows a blinking cursor. Type a name and press Enter to start writing your message.
+- Fixed: addon commands such as `/wa` now run from the message box and keep it ready for Shift-click links. You can also use `/va` if no other addon uses it.
+- Chats, drafts, unread counts and blocked players are now separate for each Sirus realm. Connecting through a proxy opens the same history as a direct connection.
+- At login, you can move old chats with no known realm to the current realm, decide later or delete them after confirmation.
+- Fixed: after resetting notifications, changing the sound channel previews the default chime again.
+
 ## [2.2.0] - 2026-12-14
 
 - Новое: звук уведомления по умолчанию — собственный громкий перезвон. Он громче встроенных звуков игры при той же громкости, потому что записан на полной шкале.
@@ -23,4 +29,3 @@ All releases: **2.2.x (current)**
 - Исправлено: отправка при большой истории больше не просматривает всю историю заново для каждого сообщения, поэтому окно отвечает быстрее.
 - Новое: в настройках языка остались русский, английский и автовыбор. Если раньше был выбран один из удалённых языков, включится автовыбор, а неподдерживаемый язык клиента даёт английский интерфейс.
 - Убраны старые описания обновлений и лишние переводы. Личные переписки при этом не удаляются.
-

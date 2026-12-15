@@ -16,6 +16,26 @@ local MessageReactions = ns.MessageReactions or require("WhisperMessenger.Model.
 local RestrictedActions = ns.BootstrapRestrictedActions or require("WhisperMessenger.Core.Bootstrap.RestrictedActions")
 local Common = ns.BootstrapLifecycleHandlersCommon or require("WhisperMessenger.Core.Bootstrap.LifecycleHandlers.Common")
 local LifecycleHandlers = {}
+local Factions = ns.IdentityFactions or require("WhisperMessenger.Model.Identity.Factions")
+
+local function offerOldChats(runtime)
+  if not runtime or not runtime.realmKey or runtime.realmPromptShown then
+    return
+  end
+  local saved = ns.SavedState or require("WhisperMessenger.Persistence.SavedState")
+  local count = saved.PendingCount(runtime.database)
+  if count == 0 then
+    return
+  end
+  local prompt = ns.ReloadPrompt or require("WhisperMessenger.UI.Shared.ReloadPrompt")
+  runtime.realmPromptShown = prompt.ShowRealmChoice(runtime.realmName, count, function(keep)
+    saved.ResolveUnassigned(runtime.database, runtime.realmKey, keep)
+    if keep then
+      runtime.store.wireIdIndex = nil
+      runtime.refreshWindow()
+    end
+  end)
+end
 
 -- Call immediately after changing settings.blockChatInInstances. No queued
 -- messages are sent here: leaving an addon lock must not bypass hardware rules.
@@ -142,12 +162,15 @@ local function handle(Bootstrap, event, deps, ...)
   end
 
   if event == "ZONE_CHANGED_NEW_AREA" then
+    Factions.RefreshPlayer(Bootstrap.runtime)
     return Competitive.handleZoneChangedNewArea(Bootstrap, deps)
   end
 
   if event == "PLAYER_ENTERING_WORLD" then
+    Factions.RefreshPlayer(Bootstrap.runtime)
     local handled = Presence.handlePlayerEnteringWorld(Bootstrap, deps)
     GroupMembership.handleGroupRosterUpdate(Bootstrap)
+    offerOldChats(Bootstrap.runtime)
     return handled
   end
 

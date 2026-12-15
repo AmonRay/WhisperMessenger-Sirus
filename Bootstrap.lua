@@ -63,12 +63,21 @@ function Bootstrap.Initialize(factory, options)
     uiFactory = WrathCompatWidgets.WrapFactory(uiFactory)
   end
   local localProfileId = RuntimeFactory.ResolveLocalProfileId(options)
-  local accountState, characterState = SavedState.Initialize(options.accountState, options.characterState, localProfileId)
+  local database = options.accountState or Schema.NewAccountState()
+  local realmKey, realm = SavedState.CurrentRealm(options)
+  local scoped = realmKey and SavedState.OpenRealm(database, realmKey, localProfileId) or database
+  local accountState, characterState = SavedState.Initialize(scoped, options.characterState, localProfileId)
+  if realmKey and not accountState.conversations[characterState.activeConversationKey] then
+    characterState.activeConversationKey = nil
+  end
   local freshInstall = FirstRunTip.IsFreshInstall(accountState)
   accountState.settings = accountState.settings or {}
   accountState.settings.windowScale = WindowScale.Normalize(accountState.settings.windowScale)
   local defaultCharacterState = Schema.NewCharacterState()
   local runtime = RuntimeFactory.CreateRuntimeState(accountState, characterState, localProfileId, options)
+  runtime.database = database
+  runtime.realmKey = realmKey
+  runtime.realmName = realm
   ns._channelMessageState = runtime.channelMessageStore
   runtime.messagingNotice = nil
 
@@ -89,6 +98,9 @@ function Bootstrap.Initialize(factory, options)
   -- compaction ever drops nil-equivalent fields).
   if accountState.settings.showGroupChats == nil then
     accountState.settings.showGroupChats = true
+  end
+  if accountState.settings.autoOpenOutgoing == nil then
+    accountState.settings.autoOpenOutgoing = true
   end
   -- Brand-new installs start on the default HUD and theme (Modern with
   -- Azeroth on Retail and Forever) with whispers hidden from default chat.
@@ -310,8 +322,9 @@ local function initializeRuntime()
     accountState = _G.WhisperMessengerDB,
     characterState = _G.WhisperMessengerCharacterDB,
   })
-  _G.WhisperMessengerDB = Bootstrap.runtime.accountState
+  _G.WhisperMessengerDB = Bootstrap.runtime.database
   _G.WhisperMessengerCharacterDB = Bootstrap.runtime.characterState
+  loadModule("WhisperMessenger.Model.Identity.Factions", "IdentityFactions").Watch(Bootstrap.runtime)
   loadModule("WhisperMessenger.Core.PublicApi", "PublicApi").Publish(Bootstrap.runtime)
 
   return Bootstrap.runtime

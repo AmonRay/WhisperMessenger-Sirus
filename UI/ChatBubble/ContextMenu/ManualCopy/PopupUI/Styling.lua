@@ -145,6 +145,13 @@ local function styleManualCopyEditBox(editBox)
 
   if editBox._wmManualCopyStyleActive ~= true then
     local skipSet = StylingCommon.collectTextureParts(editBox._wmManualCopyBackground, {})
+    if editBox.GetRegions then
+      for _, region in ipairs({ editBox:GetRegions() }) do
+        if region.GetDrawLayer and region:GetDrawLayer() == "OVERLAY" then
+          skipSet[region] = true
+        end
+      end
+    end
     StylingCommon.suppressFrameTextures(editBox, "_wmManualCopySuppressedRegions", skipSet)
     suppressInputTemplateTextures(editBox)
 

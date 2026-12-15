@@ -105,6 +105,9 @@ return function()
     fakePopup:SetWidth(420)
     fakePopup.editBox = factory.CreateFrame("EditBox", nil, fakePopup)
     fakePopup.editBox:SetText("")
+    local caret = fakePopup.editBox:CreateTexture(nil, "OVERLAY")
+    caret:SetAlpha(1)
+    caret:Show()
     fakePopup.button1 = makePopupButton(factory, parent, "start")
     fakePopup.button2 = makePopupButton(factory, parent, "cancel")
     fakePopup.text = factory.CreateFrame("FontString", nil, fakePopup)
@@ -113,6 +116,7 @@ return function()
     assert(showOk == true, "expected OnShow to run safely")
     assert(fakePopup._wmManualCopyStyleActive == true, "expected style to activate on show")
     assert(fakePopup.editBox.text == "Thrall", "expected OnShow to prime editbox text")
+    assert(caret:GetAlpha() == 1 and caret:IsShown(), "the native blinking caret must remain visible")
     assert(fakePopup.editBox.width == 392, "expected OnShow to stretch editbox to near full popup width")
     assert(fakePopup.button1._wmManualCopyStyleActive == true, "expected start button style to activate")
     assert(fakePopup.button2._wmManualCopyStyleActive == true, "expected cancel button style to activate")
@@ -153,6 +157,32 @@ return function()
     assert(popup.data == "", "expected Open to clear the popup data")
     assert(popup.editBox.width == 392, "expected Open to size the input after the popup is laid out")
     assert(focused == true, "expected Open to focus the input")
+  end
+
+  do
+    _G.StaticPopupDialogs = {}
+    local popup = factory.CreateFrame("Frame", nil, parent)
+    popup.editBox = factory.CreateFrame("EditBox", nil, popup)
+    popup:Show()
+    local started = {}
+    StartConversationDialog.Wire(factory.CreateFrame("Button", nil, parent), {
+      onStartConversation = function(name)
+        table.insert(started, name)
+        return true
+      end,
+    })
+    local dialog = _G.StaticPopupDialogs.WHISPER_MESSENGER_START_CONVERSATION
+    assert(type(dialog.EditBoxOnEnterPressed) == "function", "Enter must start a whisper")
+    popup.editBox:SetText("   ")
+    dialog.EditBoxOnEnterPressed(popup.editBox)
+    assert(popup:IsShown() and #started == 0, "an empty name leaves the dialog open")
+    popup.editBox:SetText("  Jaina ")
+    dialog.EditBoxOnEnterPressed(popup.editBox)
+    assert(not popup:IsShown() and #started == 1 and started[1] == "Jaina")
+    popup:Show()
+    dialog.EditBoxOnEscapePressed(popup.editBox)
+    assert(not popup:IsShown() and #started == 1)
+    _G.StaticPopupDialogs = nil
   end
 
   -- Case 6: Open does nothing when StaticPopup_Show is missing

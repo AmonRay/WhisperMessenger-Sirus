@@ -13,16 +13,8 @@ local WhoLookup = ns.WhoLookup or require("WhisperMessenger.Transport.WhoLookup"
 local Disambiguation = ns.ContactEnricherDisambiguation or require("WhisperMessenger.Model.ContactEnricher.Disambiguation")
 
 local WoWStatus = {}
-
--- Check if contact is opposite faction from local player.
--- Returns true only when both factions are known and differ.
--- (Duplicated from AvailabilityEnricher to avoid a circular load dependency.)
-local function isOppositeFaction(itemFaction, localFaction)
-  if localFaction == nil or itemFaction == nil or itemFaction == "" then
-    return false
-  end
-  return itemFaction ~= localFaction
-end
+local Factions = ns.IdentityFactions or require("WhisperMessenger.Model.Identity.Factions")
+local isOppositeFaction = Factions.IsOpposite
 
 -- Show the whisper check's "CanWhisperGuild" (cross-faction guild/community
 -- member) as XFaction, unless the contact is known to be our own faction.
@@ -32,9 +24,9 @@ function WoWStatus.ResolveGuild(availability, itemFaction, localFaction)
   if availability.status ~= "CanWhisperGuild" then
     return availability
   end
-  local isSameFaction = itemFaction ~= nil and itemFaction ~= "" and itemFaction == localFaction
-
-  return Availability.FromStatus(isSameFaction and "CanWhisper" or "XFaction")
+  local same = itemFaction ~= nil and itemFaction ~= "" and itemFaction == localFaction
+  local canWhisper = same or itemFaction == "Renegade" or localFaction == "Renegade"
+  return Availability.FromStatus(canWhisper and "CanWhisper" or "XFaction")
 end
 
 -- Apply cached availability (from CAN_LOCAL_WHISPER_TARGET_RESPONSE) to a WoW contact.
@@ -51,7 +43,7 @@ function WoWStatus.ApplyCached(item, runtime)
   -- Only the game's plain CanWhisper counts: CanWhisperGuild (resolved above)
   -- and WrongFaction say nothing reliable about faction.
   -- Faction doesn't change per character, so we persist it once inferred.
-  if item.factionName == nil and localFaction and item.channel ~= "BN" and item.availability.status == "CanWhisper" then
+  if not Factions.IsSirus() and item.factionName == nil and localFaction and item.channel ~= "BN" and item.availability.status == "CanWhisper" then
     item.factionName = localFaction
     -- Persist to conversation so we don't lose it across refreshes
     if runtime.store and item.conversationKey then

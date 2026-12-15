@@ -11,15 +11,8 @@ local Availability = ns.Availability or require("WhisperMessenger.Transport.Avai
 local WhoFreshness = ns.WhoFreshness or require("WhisperMessenger.Transport.WhoFreshness")
 
 local AvailabilityEnricher = {}
-
--- Check if contact is opposite faction from local player.
--- Returns true only when both factions are known and differ.
-local function isOppositeFaction(itemFaction, localFaction)
-  if localFaction == nil or itemFaction == nil or itemFaction == "" then
-    return false
-  end
-  return itemFaction ~= localFaction
-end
+local Factions = ns.IdentityFactions or require("WhisperMessenger.Model.Identity.Factions")
+local isOppositeFaction = Factions.IsOpposite
 
 -- Expose helpers for use by ContactEnricher facade
 AvailabilityEnricher.isOppositeFaction = isOppositeFaction
