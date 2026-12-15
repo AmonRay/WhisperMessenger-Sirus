@@ -4,11 +4,16 @@ All releases: **2.2.x (current)**
 
 ## [Unreleased]
 
-- Fixed: the new whisper dialog shows a blinking cursor. Type a name and press Enter to start writing your message.
-- Fixed: addon commands such as `/wa` now run from the message box and keep it ready for Shift-click links. You can also use `/va` if no other addon uses it.
-- Chats, drafts, unread counts and blocked players are now separate for each Sirus realm. Connecting through a proxy opens the same history as a direct connection.
-- At login, you can move old chats with no known realm to the current realm, decide later or delete them after confirmation.
-- Fixed: after resetting notifications, changing the sound channel previews the default chime again.
+## [2.2.1] - 2026-12-15
+
+- Новое: у каждого реалма Sirus теперь свои чаты, черновики, счётчики непрочитанного, история каналов и список заблокированных игроков. Вход через Proxy или ProxyEU открывает ту же историю, что и прямое подключение.
+- Новое: при входе старые чаты без привязки к реалму можно перенести на текущий реалм, отложить решение или удалить с подтверждением.
+- Новое: «Открывать при исходящем шёпоте» теперь включено по умолчанию. Окно открывается при отправке шёпота, при `/w Ник` с пробелом и при выборе «Шепнуть лидеру». Настройка остаётся включённой после сброса, а подсказка поясняет это поведение.
+- Новое: в списке контактов и в заголовке чата показывается иконка Ренегата, а подпись переведена как «Ренегат».
+- Исправлено: фракция персонажа на Sirus, включая Ренегата, больше не теряется при переопределении в подземельях и рейдах.
+- Исправлено: в окне нового шёпота снова виден мигающий курсор. Введите ник и нажмите Enter, чтобы перейти к набору сообщения; пустое имя остаётся доступным для правки.
+- Исправлено: команды аддонов, например `/wa`, теперь выполняются прямо из поля сообщения, собеседник их не видит. После этого можно вставить ссылку Shift-кликом. Если `/va` свободна, она тоже открывает WeakAuras.
+- Исправлено: после сброса настроек уведомлений при выборе канала снова играет стандартный перезвон для предпросмотра.
 
 ## [2.2.0] - 2026-12-14
 
