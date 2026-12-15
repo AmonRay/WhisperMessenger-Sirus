@@ -3,7 +3,7 @@ if type(ns) ~= "table" then
   ns = {}
 end
 
-local WrathTimer = ns.WrathCompatTimer or require("WhisperMessenger.Core.WrathCompat.Timer")
+local EditBoxInterop = ns.BootstrapAutoOpenEditBoxInterop or require("WhisperMessenger.Core.Bootstrap.AutoOpenCoordinator.EditBoxInterop")
 
 local Identity = ns.Identity or require("WhisperMessenger.Model.Identity")
 local Store = ns.ConversationStore or require("WhisperMessenger.Model.ConversationStore")
@@ -32,26 +32,6 @@ local function ensureWhisperConversation(runtime, conversationKey, displayName)
     displayName = displayName,
     lastActivityAt = now,
   })
-end
-
-local function focusComposerInput(window, timer)
-  if not (window and window.composer and window.composer.input and window.composer.input.SetFocus) then
-    return
-  end
-
-  local input = window.composer.input
-  input:SetFocus()
-
-  -- Reissue on the next frame: OnShow / refresh / strata churn can steal
-  -- focus away between this synchronous SetFocus and the first rendered
-  -- frame. Reissuing once the layout settles keeps the input focused.
-  if type(timer) == "table" and type(timer.After) == "function" then
-    WrathTimer.AfterOn(timer, 0, function()
-      if input and input.SetFocus then
-        input:SetFocus()
-      end
-    end)
-  end
 end
 
 function StartConversation.Create(options)
@@ -99,7 +79,7 @@ function StartConversation.Create(options)
       window.setTabMode("whispers")
     end
     selectConversation(conversationKey)
-    focusComposerInput(window, timer or _G.C_Timer)
+    EditBoxInterop.focusComposer(window, timer or _G.C_Timer)
     return true
   end
 

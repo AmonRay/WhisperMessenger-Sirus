@@ -35,6 +35,23 @@ local SLASH_WHISPER_ONE_PART_NAME = "^%s*/([^%s]+)%s+([^%s]+)%s+(.-)%s*$"
 local SLASH_WHISPER_TWO_PART_NAME = "^%s*/([^%s]+)%s+([^%s]+%s+[^%s]+)%s+(.-)%s*$"
 local SLASH_WHISPER_BATTLETAG_TARGET = "^%s*/[^%s]+%s+[^%s]*#"
 
+local function isChatCommand(command, aliases, prefix)
+  command = string.lower(command)
+  if aliases[command] then
+    return true
+  end
+  local index = 1
+  local slash = _G[prefix .. index]
+  while type(slash) == "string" do
+    if string.lower(slash) == "/" .. command then
+      return true
+    end
+    index = index + 1
+    slash = _G[prefix .. index]
+  end
+  return false
+end
+
 local function parseSlashCommandText(text)
   if type(text) ~= "string" or string.match(text, "^%s*/") == nil then
     return false, nil, nil
@@ -53,8 +70,7 @@ local function parseSlashCommandText(text)
     return true, nil, nil
   end
 
-  command = string.lower(command)
-  if not WHISPER_SLASH_COMMANDS[command] then
+  if not isChatCommand(command, WHISPER_SLASH_COMMANDS, "SLASH_WHISPER") then
     return true, nil, nil
   end
 
@@ -63,30 +79,13 @@ local function parseSlashCommandText(text)
   return true, target, body or ""
 end
 
--- Blizzard's localized /r spellings live in SLASH_REPLY1..N.
-local function isReplyCommand(command)
-  if REPLY_SLASH_COMMANDS[command] then
-    return true
-  end
-  local index = 1
-  local slash = _G["SLASH_REPLY" .. index]
-  while type(slash) == "string" do
-    if string.lower(slash) == "/" .. command then
-      return true
-    end
-    index = index + 1
-    slash = _G["SLASH_REPLY" .. index]
-  end
-  return false
-end
-
 -- Returns the message typed after /r, or nil when the text is not a reply.
 local function parseSlashReplyText(text)
   if type(text) ~= "string" then
     return nil
   end
   local command, body = string.match(text, SLASH_REPLY)
-  if command == nil or not isReplyCommand(string.lower(command)) then
+  if command == nil or not isChatCommand(command, REPLY_SLASH_COMMANDS, "SLASH_REPLY") then
     return nil
   end
   return body
@@ -152,7 +151,7 @@ local function processEditBox(runtime, hooks, deps, interceptDeps, editBox)
 end
 
 function Poller.Install(runtime, hooks, deps)
-  DirectHooks.Install(runtime, hooks, deps)
+  local cancelClose = DirectHooks.Install(runtime, hooks, deps)
 
   local interceptDeps = {
     identity = deps.identity,
@@ -163,6 +162,7 @@ function Poller.Install(runtime, hooks, deps)
   }
 
   local function handleEditBox(editBox)
+    cancelClose(editBox)
     processEditBox(runtime, hooks, deps, interceptDeps, editBox)
   end
 

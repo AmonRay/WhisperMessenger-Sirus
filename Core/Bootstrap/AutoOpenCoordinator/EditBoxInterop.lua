@@ -4,6 +4,29 @@ if type(ns) ~= "table" then
 end
 
 local EditBoxInterop = {}
+local WrathTimer = ns.WrathCompatTimer or require("WhisperMessenger.Core.WrathCompat.Timer")
+
+function EditBoxInterop.focusComposer(window, timer)
+  local input = window and window.composer and window.composer.input
+  if not (input and input.SetFocus) then
+    return
+  end
+  input:SetFocus()
+  WrathTimer.AfterOn(timer, 0, function()
+    if not window.composer or window.composer.input ~= input then
+      return
+    end
+    local frame = window.frame
+    if frame and frame.IsShown and not frame:IsShown() then
+      return
+    end
+    local getFocus = _G["GetCurrentKeyBoardFocus"]
+    local focused = type(getFocus) == "function" and getFocus()
+    if not focused or focused == input then
+      input:SetFocus()
+    end
+  end)
+end
 
 -- External tracking table: keyed by edit box reference, never written to the
 -- edit box itself. Writing to Blizzard's secure frame tables from addon code
@@ -77,6 +100,9 @@ function EditBoxInterop.shouldPreserveCombatDraft(editBox)
 end
 
 function EditBoxInterop.closeEditBox(runtime, editBox, deactivateChat, composerTextOverride)
+  if type(editBox.GetName) == "function" and not editBox:GetName() then
+    return
+  end
   local typed = readEditBoxText(editBox)
   local composerText = typed
   if composerTextOverride ~= nil then
@@ -200,7 +226,7 @@ function EditBoxInterop.findFocusedEditBox(deps)
         return false
       end)
       if ok and focused then
-        return editBox
+        return editBox, index
       end
     end
   end
