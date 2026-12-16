@@ -18,6 +18,7 @@ local PatchNotesButton = ns.MessengerWindowChromeBuilderPatchNotesButton
   or require("WhisperMessenger.UI.MessengerWindow.ChromeBuilder.PatchNotesButton")
 local MarkAllReadButton = ns.MessengerWindowChromeBuilderMarkAllReadButton
   or require("WhisperMessenger.UI.MessengerWindow.ChromeBuilder.MarkAllReadButton")
+local DeleteAllButton = ns.MessengerWindowChromeBuilderDeleteAllButton or require("WhisperMessenger.UI.MessengerWindow.ChromeBuilder.DeleteAllButton")
 local TitleBarLayout = ns.MessengerWindowChromeBuilderTitleBarLayout or require("WhisperMessenger.UI.MessengerWindow.ChromeBuilder.TitleBarLayout")
 local ChromeBuilder = {}
 
@@ -44,26 +45,26 @@ end
 
 -- Retail HUD: ButtonFrameTemplate. A client that can't build it drops the
 -- session to the Classic HUD so every metric matches the frame on screen.
-local function createRetailFrame(factory, parent)
-  local frame = UIHelpers.createTemplatedFrame(factory, "Frame", "WhisperMessengerWindow", parent, "ButtonFrameTemplate")
+local function createRetailFrame(factory, parent, frameName)
+  local frame = UIHelpers.createTemplatedFrame(factory, "Frame", frameName, parent, "ButtonFrameTemplate")
   if not frame then
     Hud.Configure("classic")
   end
   return frame
 end
 
-local function createWindowFrame(factory, parent, useBlizzardChrome)
+function ChromeBuilder.CreateWindowFrame(factory, parent, useBlizzardChrome, frameName)
   if not useBlizzardChrome then
     -- BackdropTemplate mixin makes :SetBackdrop available on Retail 9.0+
     -- (the modern path doesn't use SetBackdrop today, but keeping the mixin
     -- lets us paint a backdrop later without recreating the frame).
-    return factory.CreateFrame("Frame", "WhisperMessengerWindow", parent, "BackdropTemplate"), ModernChrome
+    return factory.CreateFrame("Frame", frameName, parent, "BackdropTemplate"), ModernChrome
   end
-  local retailFrame = Hud.IsRetail() and createRetailFrame(factory, parent)
+  local retailFrame = Hud.IsRetail() and createRetailFrame(factory, parent, frameName)
   if retailFrame then
     return retailFrame, RetailChrome
   end
-  return factory.CreateFrame("Frame", "WhisperMessengerWindow", parent, "BasicFrameTemplateWithInset"), BlizzardChrome
+  return factory.CreateFrame("Frame", frameName, parent, "BasicFrameTemplateWithInset"), BlizzardChrome
 end
 
 -- ChromeBuilder builds the messenger window with one of three chrome paths,
@@ -82,9 +83,9 @@ end
 --     and a custom close button.
 --
 -- Returns: { frame, background, title, newConversationButton, markAllReadButton,
---   patchNotesButton, closeButton, optionsButton, backButton, resizeGrip,
---   applyTheme, refreshScale, setOptionsActive, setBackVisible,
---   setPatchNotesGlow, setMarkAllReadShown, iconSlot (the docked button's
+--   deleteAllButton, patchNotesButton, closeButton, optionsButton, backButton,
+--   resizeGrip, applyTheme, refreshScale, setOptionsActive, setBackVisible,
+--   setPatchNotesGlow, setMarkAllReadShown, setDeleteAllShown, iconSlot (the docked button's
 --   spot), setIconSlotOccupied } in every case. Non-chrome
 -- layout (rows, composer margins, content positioning) is shared and
 -- applied universally by callers regardless of which chrome was built.
@@ -97,7 +98,7 @@ function ChromeBuilder.Build(factory, parent, initialState, options)
   -- back to false (modern chrome) if the caller didn't pass it.
   local useBlizzardChrome = options.useNativeChrome == true
 
-  local frame, chromeBranch = createWindowFrame(factory, parent, useBlizzardChrome)
+  local frame, chromeBranch = ChromeBuilder.CreateWindowFrame(factory, parent, useBlizzardChrome, "WhisperMessengerWindow")
   frame:SetScale(normalizedWindowScale)
 
   frame:SetSize(initialState.width or Theme.WINDOW_WIDTH, initialState.height or Theme.WINDOW_HEIGHT)
@@ -149,6 +150,7 @@ function ChromeBuilder.Build(factory, parent, initialState, options)
 
   local newConv = Buttons.CreateNewConversation(factory, frame, Theme)
   local markAllRead = MarkAllReadButton.Create(factory, frame, Theme, options.onMarkAllRead)
+  local deleteAll = DeleteAllButton.Create(factory, frame, Theme)
   local patchNotes = PatchNotesButton.Create(factory, frame, Theme)
   local options_ = Buttons.CreateOptions(factory, frame, Theme)
   local back = Buttons.CreateBack(factory, frame, Theme)
@@ -168,9 +170,11 @@ function ChromeBuilder.Build(factory, parent, initialState, options)
     closeButton = closeButton,
     newConversationButton = newConv.button,
     markAllReadButton = markAllRead.button,
+    deleteAllButton = deleteAll.button,
     patchNotesButton = patchNotes.button,
     optionsButton = options_.button,
     backButton = back.button,
+    compactLayout = compactLayout,
     blizzardChrome = useBlizzardChrome,
     retailChrome = chromeBranch == RetailChrome,
   }
@@ -183,6 +187,7 @@ function ChromeBuilder.Build(factory, parent, initialState, options)
     back.applyTheme(activeTheme)
     newConv.applyTheme(activeTheme)
     markAllRead.applyTheme(activeTheme)
+    deleteAll.applyTheme(activeTheme)
     patchNotes.applyTheme(activeTheme)
     resize.applyTheme(activeTheme)
   end
@@ -202,19 +207,17 @@ function ChromeBuilder.Build(factory, parent, initialState, options)
   end
 
   applyTheme(Theme)
-  -- Back shows for settings, an addon panel, or the compact layout's open chat.
+  -- Back shows for an addon panel or the compact layout's open chat.
   local backForCover = false
   local inCompactChat = false
   local markAllReadWanted = false
+  local deleteAllWanted = false
 
+  -- Delete all gives way to a panel and to the compact chat view; in compact,
+  -- Back takes its spot left of the gear.
   local function refreshBack()
     back.button:SetShown(backForCover or inCompactChat)
-  end
-
-  local function setOptionsActive(active)
-    options_.setActive(active)
-    backForCover = active == true
-    refreshBack()
+    deleteAll.setShown(deleteAllWanted and not inCompactChat and not backForCover)
   end
 
   -- Back for an addon panel; the gear keeps its resting paint.
@@ -225,7 +228,18 @@ function ChromeBuilder.Build(factory, parent, initialState, options)
 
   local function setMarkAllReadShown(shown)
     markAllReadWanted = shown == true
+    local wasShown = markAllRead.button:IsShown()
     markAllRead.setShown(markAllReadWanted and not inCompactChat)
+    -- Buttons after it close up when it hides; contacts refreshes call this
+    -- often, so re-lay out only on a change.
+    if markAllRead.button:IsShown() ~= wasShown then
+      TitleBarLayout.Apply(titleBarParts, Theme)
+    end
+  end
+
+  local function setDeleteAllShown(shown)
+    deleteAllWanted = shown == true
+    refreshBack()
   end
 
   -- The list's title-bar buttons give way to back while a chat fills the window.
@@ -251,6 +265,7 @@ function ChromeBuilder.Build(factory, parent, initialState, options)
     title = title,
     newConversationButton = newConv.button,
     markAllReadButton = markAllRead.button,
+    deleteAllButton = deleteAll.button,
     patchNotesButton = patchNotes.button,
     closeButton = closeButton,
     optionsButton = options_.button,
@@ -259,14 +274,17 @@ function ChromeBuilder.Build(factory, parent, initialState, options)
     applyTheme = applyTheme,
     refreshScale = refreshScale,
     setContactsCollapsed = setContactsCollapsed,
-    setOptionsActive = setOptionsActive,
+    -- Only paints the gear: settings never cover the window.
+    setOptionsActive = options_.setActive,
     setBackVisible = setBackVisible,
     setPatchNotesGlow = patchNotes.setGlowing,
     setMarkAllReadShown = setMarkAllReadShown,
+    setDeleteAllShown = setDeleteAllShown,
     setCompactChatView = setCompactChatView,
     setIconSlotOccupied = setIconSlotOccupied,
     iconSlot = iconSlot,
     titleBar = chrome.titleBar,
+    windowEdges = chrome.edges,
   }
 end
 

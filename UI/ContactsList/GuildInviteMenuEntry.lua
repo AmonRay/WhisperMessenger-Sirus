@@ -29,7 +29,8 @@ local COMMAND_PROMPT = "Press Ctrl+C to copy the command, then paste it into cha
 -- Same-realm names drop the realm, as the game's own name display does. WoW:
 -- Forever tags names with a realm, yet /ginvite finds the player only by the
 -- bare name there (seen in game), so the realm always goes.
-local function inviteName(name)
+-- The group invite uses the same name.
+function GuildInviteMenuEntry.InviteName(name)
   if FlavorCompat.isForever then
     return string.match(name, "^(.+)%-[^%-]+$") or name
   end
@@ -37,7 +38,7 @@ local function inviteName(name)
 end
 
 local function inviteCommand(name)
-  local command = "/ginvite " .. inviteName(name)
+  local command = "/ginvite " .. GuildInviteMenuEntry.InviteName(name)
   -- The 3.3.5a client runs the invite from its own chat box, so the command
   -- opens there ready to send; the later clients block Enter on a box the
   -- addon filled and get the copy dialog instead.

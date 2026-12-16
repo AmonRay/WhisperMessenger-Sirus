@@ -7,8 +7,10 @@ local Theme = ns.Theme or require("WhisperMessenger.UI.Theme")
 local UIHelpers = ns.UIHelpers or require("WhisperMessenger.UI.Helpers")
 local DropdownSkin = ns.MessengerWindowDropdownSkin or require("WhisperMessenger.UI.MessengerWindow.AppearanceSettings.DropdownSkin")
 local NativeDropdown = ns.MessengerWindowNativeDropdown or require("WhisperMessenger.UI.MessengerWindow.AppearanceSettings.NativeDropdown")
+local DropdownSwap = ns.MessengerWindowDropdownSwap or require("WhisperMessenger.UI.MessengerWindow.AppearanceSettings.DropdownSwap")
 local DropdownOptionRow = ns.MessengerWindowDropdownOptionRow or require("WhisperMessenger.UI.MessengerWindow.AppearanceSettings.DropdownOptionRow")
-local applyColorTexture = UIHelpers.applyColorTexture
+
+local DropdownPlacement = ns.MessengerWindowDropdownPlacement or require("WhisperMessenger.UI.MessengerWindow.AppearanceSettings.DropdownPlacement")
 
 local DropdownSelector = {}
 
@@ -68,20 +70,19 @@ local function createCatcher(factory, root, onClose)
   return catcher
 end
 
--- The open list must hide the rows below it: the option fill is translucent,
--- so the menu gets the window surface at full alpha.
-local function menuBackground()
-  local c = Theme.COLORS.bg_header or Theme.COLORS.bg_composer or { 0.05, 0.06, 0.08, 1 }
-  return { c[1], c[2], c[3], 1 }
+-- Every menu of WM's own built (either look), so the controller's B can
+-- close an open one.
+local menus = setmetatable({}, { __mode = "k" })
+-- Open or close: the controller re-scans, so the D-pad reaches new options.
+local onMenuToggled
+local function menuToggled()
+  if onMenuToggled then
+    onMenuToggled()
+  end
 end
 
-function DropdownSelector.Create(factory, parent, options)
-  options = options or {}
-  local native = NativeDropdown.Create(factory, parent, options)
-  if native then
-    return native
-  end
-
+local function buildOwn(factory, parent, options)
+  local liftMenu, dropMenu
   local labelText = options.labelText
   local optionsList = type(options.optionsList) == "table" and options.optionsList or {}
   local getOptions = options.getOptions
@@ -89,6 +90,7 @@ function DropdownSelector.Create(factory, parent, options)
   local initial = options.initial
   local colors = options.colors or {}
   local onChange = options.onChange
+  local onHover = options.onHover or function(_) end
   local rowWidth = options.rowWidth or 280
   local labelSpacing = options.labelSpacing or 6
   local buttonHeight = options.buttonHeight or DEFAULT_BUTTON_HEIGHT
@@ -115,32 +117,22 @@ function DropdownSelector.Create(factory, parent, options)
   button.label = buttonLabel
   local skin = DropdownSkin.Attach(button, buttonLabel)
 
-  local menu = factory.CreateFrame("ScrollFrame", nil, row)
-  menu:SetPoint("TOPLEFT", button, "BOTTOMLEFT", 0, -2)
+  local menu, content, menuSkin = DropdownSkin.CreateMenu(factory, row, button, rowWidth, buttonHeight)
+  menus[menu] = true
+  row._wmDropdownMenu = menu
   if menu.SetFrameStrata then
     menu:SetFrameStrata("DIALOG")
   end
-  menu:SetFrameLevel((row.GetFrameLevel and row:GetFrameLevel() or 1) + 20)
-  menu:SetClampedToScreen(true)
-  menu:EnableMouseWheel(true)
-  -- Solid under the pointer, so a click between rows never reaches the catcher.
-  if menu.EnableMouse then
-    menu:EnableMouse(true)
+  local function onMenuShownOrHidden()
+    DropdownSkin.SyncPanel(menu, menuSkin)
+    menuToggled()
   end
-  -- The open list leaves the row, so the row keeps a handle on it.
-  row._wmDropdownMenu = menu
-  if menu.SetClipsChildren then
-    menu:SetClipsChildren(true)
-  end
-
-  local menuBg = menu:CreateTexture(nil, "BACKGROUND")
-  menuBg:SetAllPoints(menu)
-
-  local content = factory.CreateFrame("Frame", nil, menu)
-  content:SetSize(rowWidth, buttonHeight)
-  menu:SetScrollChild(content)
-  content:Show()
-  menu:Hide()
+  menu:SetScript("OnShow", onMenuShownOrHidden)
+  menu:SetScript("OnHide", function()
+    onMenuShownOrHidden()
+    dropMenu()
+    onHover(nil)
+  end)
 
   local optionButtons = {}
   local buttonPool = {}
@@ -162,6 +154,14 @@ function DropdownSelector.Create(factory, parent, options)
 
   local function paintClosedButton()
     DropdownSkin.Paint(skin, buttonLabel, buttonHovered)
+  end
+
+  local function paintMenu()
+    DropdownSkin.PaintMenu(menuSkin, palette)
+    if not menuSkin.native and menuSkin.bg then
+      local bg = palette.bg or { 0.05, 0.06, 0.08, 1 }
+      UIHelpers.applyColorTexture(menuSkin.bg, { bg[1], bg[2], bg[3], 1 })
+    end
   end
 
   local function repaintOptions()
@@ -188,11 +188,16 @@ function DropdownSelector.Create(factory, parent, options)
     menu:Hide()
   end
 
+  local function createOptionButton()
+    local optionButton = DropdownOptionRow.Create(factory, content, palette, getSelected, pickOption, menuSkin.native, onHover)
+    buttonPool[#buttonPool + 1] = optionButton
+    return optionButton
+  end
   local catcher = nil
 
-  -- Moves the open list out of the settings scroll child onto the screen
-  -- root, above every window; dropMenu puts it back under its row.
-  local function liftMenu()
+  -- On 3.3.5a the open list must leave the settings scroll child (see the
+  -- helpers above); dropMenu puts it back under its row.
+  function liftMenu()
     local root = screenRoot()
     if root == nil or type(menu.SetParent) ~= "function" then
       return
@@ -216,7 +221,7 @@ function DropdownSelector.Create(factory, parent, options)
     catcher:Show()
   end
 
-  local function dropMenu()
+  function dropMenu()
     if catcher then
       catcher:Hide()
     end
@@ -229,15 +234,17 @@ function DropdownSelector.Create(factory, parent, options)
     end
   end
 
-  local function createOptionButton()
-    local optionButton = DropdownOptionRow.Create(factory, content, palette, getSelected, pickOption)
-    buttonPool[#buttonPool + 1] = optionButton
-    return optionButton
+  local function listHeight()
+    return math.min(menuHeight, math.max(1, #optionButtons) * buttonHeight)
   end
 
+  -- Under the Native look the menu is menuSkin.inset narrower on each side
+  -- (the tooltip panel's border around it), so the panel stays as wide as
+  -- the button; the visible rows and scroll range match the modern look.
   local function layoutOptions()
+    local listWidth = rowWidth - 2 * menuSkin.inset
     local contentHeight = #optionButtons * buttonHeight
-    local popupHeight = math.min(menuHeight, math.max(buttonHeight, contentHeight))
+    local popupHeight = listHeight()
 
     for i, optionButton in ipairs(optionButtons) do
       optionButton:ClearAllPoints()
@@ -246,15 +253,15 @@ function DropdownSelector.Create(factory, parent, options)
       else
         optionButton:SetPoint("TOPLEFT", optionButtons[i - 1], "BOTTOMLEFT", 0, 0)
       end
-      optionButton:SetSize(rowWidth, buttonHeight)
+      optionButton:SetSize(listWidth, buttonHeight)
     end
 
-    menu:SetSize(rowWidth, popupHeight)
-    content:SetSize(rowWidth, math.max(contentHeight, popupHeight))
+    menu:SetSize(listWidth, popupHeight)
+    content:SetSize(listWidth, math.max(contentHeight, popupHeight))
     if menu.UpdateScrollChildRect then
       menu:UpdateScrollChildRect()
     end
-    menu:SetVerticalScroll(math.min(menu:GetVerticalScroll(), menu:GetVerticalScrollRange()))
+    DropdownSkin.ScrollRows(menu, optionButtons, buttonHeight, math.min(menu:GetVerticalScroll(), menu:GetVerticalScrollRange()))
   end
 
   local function setOptionsList(nextOptions)
@@ -263,47 +270,16 @@ function DropdownSelector.Create(factory, parent, options)
     end
 
     optionsList = nextOptions
-    local previousCount = #optionButtons
-    for i, option in ipairs(optionsList) do
-      local optionButton = buttonPool[i] or createOptionButton()
-      optionButton._key = option.key
-      optionButton._header = option.header == true
-      optionButton._hovered = false
-      optionButton.label:SetText(option.label)
-      optionButton:Show()
-      optionButtons[i] = optionButton
-    end
-    for i = #optionsList + 1, previousCount do
-      optionButtons[i] = nil
-    end
-    for i = #optionsList + 1, #buttonPool do
-      buttonPool[i]:Hide()
-    end
-
+    DropdownOptionRow.FillList(optionButtons, buttonPool, optionsList, createOptionButton)
     layoutOptions()
     updateSelection(requested)
   end
 
-  -- Opens at the top unless the selected row sits below the first page;
-  -- then the selected row leads the view (clamped at the bottom).
-  local function scrollToSelected()
-    local offset = 0
-    for i, optionButton in ipairs(optionButtons) do
-      if optionButton._key == selected and not optionButton._header then
-        local rowTop = (i - 1) * buttonHeight
-        if rowTop + buttonHeight > menu:GetHeight() then
-          offset = math.min(rowTop, menu:GetVerticalScrollRange())
-        end
-        break
-      end
-    end
-    menu:SetVerticalScroll(offset)
-  end
-
+  DropdownSkin.FollowScroll(menu, optionButtons, buttonHeight)
   menu:SetScript("OnMouseWheel", function(_, delta)
     local nextOffset = menu:GetVerticalScroll() - delta * buttonHeight
     local scrollRange = menu:GetVerticalScrollRange()
-    menu:SetVerticalScroll(math.max(0, math.min(scrollRange, nextOffset)))
+    DropdownSkin.ScrollRows(menu, optionButtons, buttonHeight, math.max(0, math.min(scrollRange, nextOffset)))
   end)
 
   button:SetScript("OnClick", function()
@@ -318,12 +294,12 @@ function DropdownSelector.Create(factory, parent, options)
         setOptionsList(refreshed)
       end
     end
-    scrollToSelected()
+    DropdownPlacement.Place(menu, button, menuSkin.inset, buttonHeight, listHeight())
+    DropdownSkin.ScrollToSelected(menu, optionButtons, buttonHeight, selected)
+    DropdownSkin.RaiseMenu(menu, menuSkin)
     liftMenu()
-    menu:Raise()
     menu:Show()
   end)
-  menu:SetScript("OnHide", dropMenu)
   button:SetScript("OnEnter", function()
     buttonHovered = true
     paintClosedButton()
@@ -340,12 +316,16 @@ function DropdownSelector.Create(factory, parent, options)
         parentOnHide(...)
       end
       menu:Hide()
+      -- The menu is already invisible here, so WoW fires no OnHide for it:
+      -- sync the native panel by hand.
+      DropdownSkin.SyncPanel(menu, menuSkin)
+      onHover(nil)
     end)
   end
 
   setOptionsList(optionsList)
   paintClosedButton()
-  applyColorTexture(menuBg, menuBackground())
+  paintMenu()
 
   return {
     row = row,
@@ -372,9 +352,49 @@ function DropdownSelector.Create(factory, parent, options)
       mergePalette(nextColors)
       paintClosedButton()
       repaintOptions()
-      applyColorTexture(menuBg, menuBackground())
+      paintMenu()
     end,
-  }
+  },
+    menu
+end
+
+function DropdownSelector.Create(factory, parent, options)
+  options = options or {}
+  if DropdownSwap.Applies() then
+    return DropdownSwap.Create(factory, parent, options, buildOwn)
+  end
+  local native = NativeDropdown.Create(factory, parent, options)
+  if native then
+    return native
+  end
+  return (buildOwn(factory, parent, options))
+end
+
+-- Hides every open menu of WM's own (the game's dropdown menu closes
+-- itself); true when one was open.
+function DropdownSelector.HideShownMenu()
+  local hidden = false
+  for menu in pairs(menus) do
+    if menu:IsShown() then
+      menu:Hide()
+      hidden = true
+    end
+  end
+  return hidden
+end
+
+-- True while a menu of WM's own is open.
+function DropdownSelector.IsMenuShown()
+  for menu in pairs(menus) do
+    if menu:IsShown() then
+      return true
+    end
+  end
+  return false
+end
+
+function DropdownSelector.SetMenuToggledHook(fn)
+  onMenuToggled = fn
 end
 
 ns.MessengerWindowDropdownSelector = DropdownSelector

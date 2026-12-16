@@ -83,12 +83,17 @@ local function overridesAllowed(deps)
   return FlavorCompat.CanOverrideKeys()
 end
 
+-- deps.hide: the window's own close (at a screen edge it slides out before
+-- hiding); absent, ESC hides the window at once.
 function EscapeKey.New(frame, deps)
   deps = deps or {}
   if not overridesAllowed(deps) then
     return {
       setFocused = function() end,
     }
+  end
+  local hide = deps.hide or function()
+    frame:Hide()
   end
   local createFrame = deps.createFrame or _G.CreateFrame
   local getBindingKey = deps.getBindingKey or _G.GetBindingKey
@@ -177,7 +182,7 @@ function EscapeKey.New(frame, deps)
     end
     button:SetScript("OnClick", function()
       if frame:IsShown() then
-        frame:Hide()
+        hide()
       end
     end)
     if type(button.RegisterEvent) == "function" then

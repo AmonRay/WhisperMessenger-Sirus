@@ -13,16 +13,20 @@ local QuickReplies = ns.QuickReplies or require("WhisperMessenger.Model.QuickRep
 local ComposerLayout = ns.ComposerLayout or require("WhisperMessenger.UI.Composer.ComposerLayout")
 
 -- The composer's picker buttons (quick replies, emoji) and their pickers.
--- Emoji keys are inserted at the input's cursor; a quick reply is sent as a
--- line of its own without touching the draft.
+-- Picks are inserted at the input's cursor. A quick reply is also sent
+-- right away (through options.submit) when getSendQuickReplyOnPick() is true
+-- and the reply fit in the box. When the composer supplies setQuickReplySend,
+-- a pick is sent as its own line and the typed draft is left alone.
 local ComposerLaunchers = {}
 
 local function quickReplyIconColor()
   return Theme.COLORS.action_icon or Theme.COLORS.text_secondary
 end
 
--- options = { enabled, getMaxBytes, getQuickReplies, showEmoji }
+-- options = { enabled, getMaxBytes, getQuickReplies, showEmoji,
+--   getSendQuickReplyOnPick, submit }
 -- showEmoji false hides the emoji button; anything else shows it.
+-- submit() runs the composer's send, the same as Enter.
 function ComposerLaunchers.Create(factory, pane, input, options)
   local enabled = options.enabled == true
   local emojiShown = options.showEmoji ~= false
@@ -54,22 +58,25 @@ function ComposerLaunchers.Create(factory, pane, input, options)
   quickReplyButton.icon:SetTexture(Theme.TEXTURES.quick_reply_icon)
   UIHelpers.applyVertexColor(quickReplyButton.icon, quickReplyIconColor())
 
-  -- Insert only when the whole text still fits the current cap.
+  -- Insert only when the whole text still fits the current cap. Returns
+  -- whether the text was inserted.
   local function insertAtCursor(text)
     if not enabled then
-      return
+      return false
     end
-    if #(input:GetText() or "") + #text <= options.getMaxBytes() then
+    local fits = #(input:GetText() or "") + #text <= options.getMaxBytes()
+    if fits then
       input:Insert(text)
     end
     if input.SetFocus then
       input:SetFocus()
     end
+    return fits
   end
 
   emojiPicker = EmojiPicker.Create(factory, pane, emojiButton, function(key)
     insertAtCursor(":" .. key .. ":")
-  end)
+  end, insertAtCursor)
   quickReplyPicker = QuickReplyPicker.Create(factory, pane, quickReplyButton, function()
     return QuickReplies.List(options.getQuickReplies and options.getQuickReplies() or nil)
   end, function(text)
@@ -77,7 +84,12 @@ function ComposerLaunchers.Create(factory, pane, input, options)
       quickReplySend(text)
       return
     end
-    insertAtCursor(text)
+    if not insertAtCursor(text) then
+      return
+    end
+    if options.getSendQuickReplyOnPick and options.getSendQuickReplyOnPick() then
+      options.submit()
+    end
   end)
 
   local launchers = {

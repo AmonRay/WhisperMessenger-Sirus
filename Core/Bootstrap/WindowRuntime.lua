@@ -140,6 +140,7 @@ function WindowRuntime.Create(options)
     getMinimapIcon = surfaces.getMinimapIcon,
     getLdbObject = surfaces.getLdbObject,
     getCompartment = surfaces.getCompartment,
+    getEdgeSurface = surfaces.getEdgeSurface,
     getDetachedPreview = surfaces.getDetachedPreview,
     previewDetached = surfaces.isPreviewDetached,
     isMythicRestricted = isMythicRestricted,
@@ -172,6 +173,7 @@ function WindowRuntime.Create(options)
     PositionSlots.Reapply(positionSlots, {
       icon = surfaces.getIcon(),
       window = window,
+      settingsWindow = window and window.settingsWindow,
       compactLayoutActive = runtime.compactLayoutActive,
       minimap = surfaces.getMinimap(),
       detached = surfaces.getDetachedPreview(),
@@ -264,6 +266,7 @@ function WindowRuntime.Create(options)
     coordinator.updateIconSurfaces()
   end
   surfaces.createCompartment()
+  surfaces.ensureEdgeSurface()
 
   RuntimeBindings.Apply({
     runtime = runtime,

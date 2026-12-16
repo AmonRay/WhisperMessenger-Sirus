@@ -210,32 +210,58 @@ local function calendarTime(env)
   }
 end
 
+local function fillMissing(target, source)
+  for key, value in pairs(source) do
+    if target[key] == nil then
+      target[key] = value
+    end
+  end
+  return target
+end
+
 function Social.Install(env)
   env = env or _G
+  local friendList = Social.CreateFriendList(env)
   if type(env.C_FriendList) ~= "table" then
-    env.C_FriendList = Social.CreateFriendList(env)
+    env.C_FriendList = friendList
+  else
+    fillMissing(env.C_FriendList, friendList)
   end
+  local battleNet = Social.CreateBattleNet(env)
   if type(env.C_BattleNet) ~= "table" then
-    env.C_BattleNet = Social.CreateBattleNet(env)
+    env.C_BattleNet = battleNet
+  else
+    fillMissing(env.C_BattleNet, battleNet)
   end
+  local guildInfo = {
+    GuildRoster = function()
+      if type(env.GuildRoster) == "function" then
+        return env.GuildRoster()
+      end
+    end,
+  }
   if type(env.C_GuildInfo) ~= "table" then
-    env.C_GuildInfo = {
-      GuildRoster = function()
-        if type(env.GuildRoster) == "function" then
-          return env.GuildRoster()
-        end
-      end,
-    }
+    env.C_GuildInfo = guildInfo
+  else
+    fillMissing(env.C_GuildInfo, guildInfo)
   end
-  if type(env.C_AddOns) ~= "table" and type(env.GetAddOnInfo) == "function" then
-    env.C_AddOns = { GetAddOnInfo = env.GetAddOnInfo }
+  if type(env.GetAddOnInfo) == "function" then
+    local addOns = { GetAddOnInfo = env.GetAddOnInfo }
+    if type(env.C_AddOns) ~= "table" then
+      env.C_AddOns = addOns
+    else
+      fillMissing(env.C_AddOns, addOns)
+    end
   end
+  local dateAndTime = {
+    GetCurrentCalendarTime = function()
+      return calendarTime(env)
+    end,
+  }
   if type(env.C_DateAndTime) ~= "table" then
-    env.C_DateAndTime = {
-      GetCurrentCalendarTime = function()
-        return calendarTime(env)
-      end,
-    }
+    env.C_DateAndTime = dateAndTime
+  else
+    fillMissing(env.C_DateAndTime, dateAndTime)
   end
   return true
 end

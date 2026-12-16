@@ -3,12 +3,12 @@ if type(ns) ~= "table" then
   ns = {}
 end
 
-local WrathTimer = ns.WrathCompatTimer or require("WhisperMessenger.Core.WrathCompat.Timer")
-
 local ContactEnricher = ns.ContactEnricher or require("WhisperMessenger.Model.ContactEnricher")
 local WhisperGateway = ns.WhisperGateway or require("WhisperMessenger.Transport.WhisperGateway")
 local BadgeFilter = ns.ToggleIconBadgeFilter or require("WhisperMessenger.UI.ToggleIcon.BadgeFilter")
 local Store = ns.ConversationStore or require("WhisperMessenger.Model.ConversationStore")
+local PerfCounters = ns.PerfCounters or require("WhisperMessenger.Util.PerfCounters")
+local WrathTimer = ns.WrathCompatTimer or require("WhisperMessenger.Core.WrathCompat.Timer")
 -- stylua: ignore start
 local ChatCover = ns.BootstrapWindowCoordinatorChatCover or require("WhisperMessenger.Core.Bootstrap.WindowCoordinator.ChatCover")
 local IconSurfaces = ns.BootstrapWindowCoordinatorIconSurfaces or require("WhisperMessenger.Core.Bootstrap.WindowCoordinator.IconSurfaces")
@@ -20,6 +20,9 @@ local ZoneNotify = ns.BootstrapLifecycleHandlersZoneNotify or require("WhisperMe
 local STATUS_REFRESH_INTERVAL = 30
 local AVAILABILITY_THROTTLE_SECONDS = 10
 local AVAILABILITY_REFRESH_DEBOUNCE = 0.15
+-- Each entry point names itself as the source of the snapshot builds it
+-- causes, for the /wmsg perf breakdown.
+local BUILDS = "snapshotBuilds"
 
 local WindowCoordinator = {}
 
@@ -66,8 +69,9 @@ function WindowCoordinator.Create(options)
       return false
     end
 
+    -- A window sliding out at a screen edge is still shown but counts as closed.
     if window.frame.IsShown then
-      return window.frame:IsShown()
+      return window.frame:IsShown() and not (window.isHiding ~= nil and window.isHiding())
     end
 
     return window.frame.shown == true
@@ -119,23 +123,27 @@ function WindowCoordinator.Create(options)
     return next(removed) ~= nil
   end
 
+  local function statusTick()
+    if not coordinator.isWindowVisible() then
+      return
+    end
+    -- bnetRepaintPending: a Battle.net friend event arrived since the last
+    -- full draw. Its scan redraws only for a change it can tell, so a
+    -- missed one (away and back before the scan ran, a scan that failed)
+    -- is drawn here, one tick later at most.
+    if applyRetention() or runtime.bnetRepaintPending then
+      coordinator.refreshWindow()
+    else
+      coordinator.refreshContacts()
+    end
+  end
+
   local function startStatusTicker()
     if statusTicker or cTimer == nil or type(cTimer.NewTicker) ~= "function" then
       return
     end
     statusTicker = WrathTimer.TickerOn(cTimer, STATUS_REFRESH_INTERVAL, function()
-      if not coordinator.isWindowVisible() then
-        return
-      end
-      -- bnetRepaintPending: a Battle.net friend event arrived since the last
-      -- full draw. Its scan redraws only for a change it can tell, so a
-      -- missed one (away and back before the scan ran, a scan that failed)
-      -- is drawn here, one tick later at most.
-      if applyRetention() or runtime.bnetRepaintPending then
-        coordinator.refreshWindow()
-      else
-        coordinator.refreshContacts()
-      end
+      PerfCounters.Attribute(BUILDS, "ticker", statusTick)
     end)
   end
 
@@ -158,6 +166,10 @@ function WindowCoordinator.Create(options)
     end
 
     if nextVisible then
+      -- A window still sliding out is shown already: it turns back in.
+      if window.cancelHide then
+        window.cancelHide()
+      end
       -- No full presence rebuild here: refreshWindow below runs
       -- refreshContacts, which freshens presence for the visible contacts
       -- only.
@@ -169,13 +181,18 @@ function WindowCoordinator.Create(options)
       applyRetention()
       -- Re-render after Show so scroll frame dimensions are settled,
       -- allowing snapToEnd to scroll to the latest message.
-      coordinator.refreshWindow()
+      PerfCounters.Attribute(BUILDS, "windowShow", coordinator.refreshWindow)
       startStatusTicker()
       return
     end
 
     stopStatusTicker()
-    window.frame:Hide()
+    -- At a screen edge the window slides out before it hides.
+    if window.hideAnimated then
+      window.hideAnimated()
+    else
+      window.frame:Hide()
+    end
   end
 
   function coordinator.buildSelectionState(contacts)
@@ -190,6 +207,7 @@ function WindowCoordinator.Create(options)
     getMinimapIcon = getMinimapIcon,
     getLdbObject = getLdbObject,
     getCompartment = options.getCompartment,
+    getEdgeSurface = options.getEdgeSurface,
     getDetachedPreview = options.getDetachedPreview,
     previewDetached = options.previewDetached,
     -- The registry, not the window: counts before the window is built.
@@ -209,7 +227,8 @@ function WindowCoordinator.Create(options)
   end
 
   function coordinator.updateIconSurfaces()
-    IconSurfaces.Update(buildContacts(), iconSurfaces)
+    local contacts = PerfCounters.Attribute(BUILDS, "iconSurfaces", buildContacts)
+    IconSurfaces.Update(contacts, iconSurfaces)
   end
 
   -- dirtyKeys nil rebuilds every contact; a set rebuilds only those keys.
@@ -278,7 +297,7 @@ function WindowCoordinator.Create(options)
   end
 
   local function refreshAvailabilitySurfaces(changedGUIDs)
-    local nextState = coordinator.refreshContacts()
+    local nextState = PerfCounters.Attribute(BUILDS, "availability", coordinator.refreshContacts)
     local window = getWindow()
     if not coordinator.isWindowVisible() or window == nil then
       return
@@ -307,14 +326,20 @@ function WindowCoordinator.Create(options)
     cTimer = cTimer,
     isWindowVisible = isWindowVisible,
     refreshWindow = function(focusKey, dirtyKeys)
-      return coordinator.refreshWindow(focusKey, dirtyKeys)
+      return PerfCounters.Attribute(BUILDS, "incoming", coordinator.refreshWindow, focusKey, dirtyKeys)
     end,
     getSelectedKey = getSelectedKey,
   }).schedule
   coordinator.scheduleWhisperRefresh = IncomingRefresh.NextFrame({
     cTimer = cTimer,
-    refreshWindow = function(focusKey)
-      return coordinator.refreshWindow(focusKey)
+    -- An owed Battle.net repaint needs every card redrawn, so it stays full.
+    refreshWindow = function(focusKey, dirtyKeys)
+      local source = "whisperFlush"
+      if runtime.bnetRepaintPending then
+        dirtyKeys = nil
+        source = "whisperBnetRepaint"
+      end
+      return PerfCounters.Attribute(BUILDS, source, coordinator.refreshWindow, focusKey, dirtyKeys)
     end,
     getSelectedKey = getSelectedKey,
     guard = options.guardWhisperRefresh,
@@ -322,7 +347,8 @@ function WindowCoordinator.Create(options)
 
   -- accept(key), when given, limits the search (e.g. to the open tab).
   function coordinator.findLatestUnreadKey(accept)
-    for _, item in ipairs(buildContacts()) do
+    local contacts = PerfCounters.Attribute(BUILDS, "findUnread", buildContacts)
+    for _, item in ipairs(contacts) do
       if BadgeFilter.BadgeUnread(item) > 0 and (accept == nil or accept(item.conversationKey)) then
         return item.conversationKey
       end

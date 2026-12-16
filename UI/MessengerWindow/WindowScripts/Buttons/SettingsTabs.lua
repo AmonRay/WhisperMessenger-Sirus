@@ -103,8 +103,11 @@ function SettingsTabs.Wire(options)
     return true
   end
 
+  -- Panels with a remeasure waiting: one timer per panel and frame.
+  local remeasureScheduled = {}
+
   local function scheduleVisibleTabRemeasure(visiblePanel)
-    if not visiblePanel then
+    if not visiblePanel or remeasureScheduled[visiblePanel] then
       return
     end
     -- WoW resolves frame geometry on the next render frame, so a
@@ -112,11 +115,20 @@ function SettingsTabs.Wire(options)
     -- a follow-up tick that lands after layout settles. C_Timer is
     -- absent in fake_ui — the synchronous attempt above is the only
     -- path the tests exercise.
+    local function remeasure()
+      remeasureScheduled[visiblePanel] = nil
+      applyVisibleTabContentHeight(visiblePanel)
+    end
     local wrathTimer = ns.WrathCompatTimer or require("WhisperMessenger.Core.WrathCompat.Timer")
-    if type(wrathTimer) == "table" and type(wrathTimer.Schedule) == "function" then
-      wrathTimer.Schedule(0, function()
-        applyVisibleTabContentHeight(visiblePanel)
-      end)
+    if type(wrathTimer) == "table" and type(wrathTimer.AfterOn) == "function" and wrathTimer.AfterOn(_G.C_Timer, 0, remeasure) then
+      remeasureScheduled[visiblePanel] = true
+    end
+  end
+
+  -- The gamepad nav (set later, read at call time) re-scans the page.
+  local function notifyNavTargets()
+    if type(settingsPanels.onNavTargetsChanged) == "function" then
+      settingsPanels.onNavTargetsChanged()
     end
   end
 
@@ -131,6 +143,7 @@ function SettingsTabs.Wire(options)
     -- call this; the frame size itself does not change, so no OnSizeChanged.
     panel._wmRemeasure = function()
       scheduleVisibleTabRemeasure(panel)
+      notifyNavTargets()
     end
     if type(panel.HookScript) ~= "function" then
       return
@@ -234,6 +247,10 @@ function SettingsTabs.Wire(options)
         end)
       end
     end
+    if visiblePanel and visiblePanel._wmAfterRelayout then
+      visiblePanel._wmAfterRelayout()
+    end
+    notifyNavTargets()
   end
 
   for i, tab in ipairs(settingsTabs) do

@@ -4,8 +4,36 @@ if type(ns) ~= "table" then
 end
 
 local Migrations = {
-  CURRENT_VERSION = 6,
+  CURRENT_VERSION = 8,
 }
+
+-- Versions up to 2.2.2 saved a contact's faction in the client's language,
+-- while every reader compares it with the English token. Each locale
+-- catalog's "Alliance" / "Horde" text maps back to the token.
+local TRANSLATED_FACTIONS = {
+  ["Allianz"] = "Alliance",
+  ["Alianza"] = "Alliance",
+  ["Alleanza"] = "Alliance",
+  ["Aliança"] = "Alliance",
+  ["Альянс"] = "Alliance",
+  ["얼라이언스"] = "Alliance",
+  ["联盟"] = "Alliance",
+  ["聯盟"] = "Alliance",
+  ["Horda"] = "Horde",
+  ["Orda"] = "Horde",
+  ["Орда"] = "Horde",
+  ["호드"] = "Horde",
+  ["部落"] = "Horde",
+}
+
+-- Runs on every load: cheap, and repairs saves an older version wrote again.
+local function restoreFactionTokens(conversations)
+  for _, conv in pairs(conversations) do
+    if type(conv) == "table" and type(conv.factionName) == "string" then
+      conv.factionName = TRANSLATED_FACTIONS[conv.factionName] or conv.factionName
+    end
+  end
+end
 
 local function isFlatChannelShape(channelMessages)
   if type(channelMessages) ~= "table" then
@@ -65,11 +93,14 @@ end
 
 -- Settings that no longer exist; dropped on every load so old saves get cleaned.
 -- Sender names are always class-coloured now, so classColorSenderNames is gone.
+-- The screen edge glow always uses the theme's accent, so its colour keys are gone.
 local function dropRetiredSettings(settings)
   if type(settings) ~= "table" then
     return
   end
   settings.classColorSenderNames = nil
+  settings.edgeGlowColor = nil
+  settings.edgeGlowCustom = nil
 end
 
 -- Account tables that were saved but never read; dropped on every load so old
@@ -79,8 +110,25 @@ local function dropRetiredAccountKeys(accountState)
   accountState.pendingHydration = nil
 end
 
+-- Player levels became default-on on 2026-12-02, and the owner chose to turn
+-- them on once for everyone: a "hide levels" saved before schema 7 goes back
+-- to unset (shown). A choice saved after this update is kept.
+-- Fixed on purpose: tying it to CURRENT_VERSION would reset the choice again
+-- at every later schema bump.
+local PLAYER_LEVELS_RESET_VERSION = 7
+
+local function resetPlayerLevelsOptOut(accountState, incomingVersion)
+  if type(incomingVersion) ~= "number" or incomingVersion >= PLAYER_LEVELS_RESET_VERSION then
+    return
+  end
+  if type(accountState.settings) == "table" and accountState.settings.showPlayerLevels == false then
+    accountState.settings.showPlayerLevels = nil
+  end
+end
+
 function Migrations.Apply(accountState, schema)
   accountState = accountState or schema.NewAccountState()
+  local incomingVersion = accountState.schemaVersion
 
   if accountState.schemaVersion == nil then
     accountState.schemaVersion = Migrations.CURRENT_VERSION
@@ -128,11 +176,8 @@ function Migrations.Apply(accountState, schema)
     end
   end
 
-  if type(accountState.settings) ~= "table" then
-    accountState.settings = {}
-  end
-  -- Only an explicit boolean true enables the optional addon policy.
-  accountState.settings.blockChatInInstances = accountState.settings.blockChatInInstances == true
+  restoreFactionTokens(accountState.conversations)
+  resetPlayerLevelsOptOut(accountState, incomingVersion)
   dropRetiredSettings(accountState.settings)
   dropRetiredAccountKeys(accountState)
 

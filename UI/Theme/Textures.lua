@@ -35,6 +35,7 @@ local Textures = {
   title_new_whisper_icon = "Interface\\AddOns\\WhisperMessenger\\Media\\new_whisper.tga",
   title_whats_new_icon = "Interface\\AddOns\\WhisperMessenger\\Media\\whats_new.tga",
   title_mark_read_icon = "Interface\\AddOns\\WhisperMessenger\\Media\\mark_read.tga",
+  title_delete_all_icon = "Interface\\AddOns\\WhisperMessenger\\Media\\remove.tga",
   quick_reply_icon = "Interface\\AddOns\\WhisperMessenger\\Media\\quick_reply.tga",
   muted_icon = "Interface\\AddOns\\WhisperMessenger\\Media\\muted.tga",
   -- Settings-nav page icons (white on transparent; tinted like the label).

@@ -312,6 +312,11 @@ end
 
 -- Player links in our own frames arrive encoded (addon:WhisperMessenger:player:…),
 -- so decode before reading the name.
+-- True while insertFromBlizzard would put a link in a composer.
+local function composerTakesLinks()
+  return not isSuspended() and not blizzardChatBoxActive() and findInputForInsertion(false) ~= nil
+end
+
 local function playerNameFromLink(link)
   if type(link) ~= "string" then
     return nil
@@ -459,7 +464,7 @@ local function registerLinkHooks()
   installGlobal("HandleModifiedItemClick", function(link)
     return insertFromChatLinkClick(link)
   end)
-  ChatLinkSources.Register(insertFromBlizzard)
+  ChatLinkSources.Register(insertFromBlizzard, composerTakesLinks)
 
   -- The one Blizzard slot the addon replaces; see activeWindowReplacement.
   if type(_G.ChatEdit_GetActiveWindow) == "function" and nativeGetActiveWindow == nil then

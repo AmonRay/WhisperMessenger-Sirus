@@ -12,6 +12,8 @@ local TimeFormat = ns.TimeFormat or require("WhisperMessenger.Util.TimeFormat")
 local AddonGreetingText = ns.ChatBubbleAddonGreetingText or require("WhisperMessenger.UI.ChatBubble.AddonGreetingText")
 local RowElements = ns.ContactsListRowElements or require("WhisperMessenger.UI.ContactsList.RowElements")
 local DisplayName = ns.DisplayName or require("WhisperMessenger.Util.DisplayName")
+local LocalPlayer = ns.LocalPlayer or require("WhisperMessenger.Core.LocalPlayer")
+local TwitchEmoteSource = ns.TwitchEmoteSource or require("WhisperMessenger.UI.TwitchEmotes.Source")
 local sizeValue = UIHelpers.sizeValue
 local pairs = pairs
 local type = type
@@ -31,22 +33,13 @@ local RowSignature = {}
 -- the context below carries instead.
 local SKIPPED_FIELDS = { conversation = true }
 
-local CONTEXT_SIZE = 16
+local CONTEXT_SIZE = 17
 local SELECTED_SLOT = 14
 local TIME_SLOT = 15
 local PREVIEW_SLOT = 16
+local TWITCH_SLOT = 17
 
 local context = {}
-
--- Group titles take the player's class color.
-local function playerClassTag()
-  local fn = _G.UnitClass
-  if type(fn) ~= "function" then
-    return nil
-  end
-  local ok, _, classTag = pcall(fn, "player")
-  return ok and classTag or nil
-end
 
 -- The values every row of one refresh shares. Returns a table reused by
 -- every refresh. A row's position is fixed by its pool slot, so it is not
@@ -64,10 +57,13 @@ function RowSignature.Context(parent, options)
   context[8] = Hud.IsOn()
   context[9] = timeFormat
   context[10] = timeSource
-  context[11] = playerClassTag()
+  -- Group titles take the player's class color.
+  context[11] = LocalPlayer.ClassTag()
   context[12] = Factions.Player()
   -- Shown names follow the "Hide BattleTag numbers" option and name clashes.
   context[13] = DisplayName.Revision()
+  -- Previews show Twitch emotes only while they are on.
+  context[TWITCH_SLOT] = TwitchEmoteSource.IsActive()
   context.selectedConversationKey = options.selectedConversationKey
   return context
 end

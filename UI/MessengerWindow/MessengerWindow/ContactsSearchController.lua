@@ -3,9 +3,8 @@ if type(ns) ~= "table" then
   ns = {}
 end
 
-local WrathTimer = ns.WrathCompatTimer or require("WhisperMessenger.Core.WrathCompat.Timer")
-
 local ContactSearch = ns.MessengerWindowContactSearch or require("WhisperMessenger.UI.MessengerWindow.MessengerWindow.ContactSearch")
+local Debounce = ns.Debounce or require("WhisperMessenger.Util.Debounce")
 local GlyphCoverage = ns.ThemeGlyphCoverage or require("WhisperMessenger.UI.Theme.GlyphCoverage")
 
 local ContactsSearchController = {}
@@ -13,6 +12,7 @@ local ContactsSearchController = {}
 -- Typing waits this long before filtering, so a fast typist pays for one
 -- history scan instead of one per keystroke.
 local SEARCH_DEBOUNCE_SECONDS = 0.15
+ContactsSearchController.DEBOUNCE_SECONDS = SEARCH_DEBOUNCE_SECONDS
 
 function ContactsSearchController.Create(options)
   local contacts = options.contacts
@@ -27,7 +27,7 @@ function ContactsSearchController.Create(options)
 
   local currentContacts = options.initialContacts or {}
   local contactsSearchQuery = ""
-  local pendingRefreshTimer = nil
+  local searchDebounce = Debounce.New(SEARCH_DEBOUNCE_SECONDS)
   -- Kept across refreshes so a query left in the box searches only the
   -- conversations that changed. The search empties it when the query changes.
   local searchMatchCache = {}
@@ -45,18 +45,11 @@ function ContactsSearchController.Create(options)
   local getTabFilter = options.getTabFilter
   local onAfterFilter = options.onAfterFilter
 
-  local function cancelPendingRefresh()
-    if pendingRefreshTimer ~= nil then
-      pendingRefreshTimer:Cancel()
-      pendingRefreshTimer = nil
-    end
-  end
-
   local function refresh(nextContacts, selectedConversationKey, resetPaging)
     -- A pending search pass would have reset paging; whoever applies the new
     -- query in its place must do the same.
-    resetPaging = resetPaging or pendingRefreshTimer ~= nil
-    cancelPendingRefresh()
+    resetPaging = resetPaging or searchDebounce.isPending()
+    searchDebounce.cancel()
     if nextContacts ~= nil then
       currentContacts = nextContacts
     end
@@ -85,22 +78,12 @@ function ContactsSearchController.Create(options)
     return contacts.rows
   end
 
+  local function refreshSearch()
+    refresh(nil, getSelectedConversationKey(), true)
+  end
+
   local function scheduleSearchRefresh()
-    cancelPendingRefresh()
-    local timer = _G.C_Timer
-    if type(timer) ~= "table" or type(timer.NewTimer) ~= "function" then
-      refresh(nil, getSelectedConversationKey(), true)
-      return
-    end
-    local scheduled
-    scheduled = WrathTimer.TimerOn(timer, SEARCH_DEBOUNCE_SECONDS, function()
-      if pendingRefreshTimer ~= scheduled then
-        return
-      end
-      pendingRefreshTimer = nil
-      refresh(nil, getSelectedConversationKey(), true)
-    end)
-    pendingRefreshTimer = scheduled
+    searchDebounce.schedule(refreshSearch)
   end
 
   local function bindInputScripts()

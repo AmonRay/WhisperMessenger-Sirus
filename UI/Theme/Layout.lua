@@ -41,6 +41,20 @@ local Layout = {
   COMPACT_ICON_SLOT_Y = -6,
   COMPACT_ICON_SLOT_CLEARANCE = 40,
   COMPACT_SLIDE_SECONDS = 0.2,
+
+  -- Screen edge: the compact window held against the left or right screen edge.
+  SCREEN_EDGE_SHADE_WIDTH = 14,
+  SCREEN_EDGE_GLOW_DEPTH = 48,
+  SCREEN_EDGE_GLOW_CYCLE_SECONDS = 3,
+  -- Docked Native HUD title row: buttons centred in it, then a gap and the
+  -- inset bevel divider (its atlas is 3 px tall); the content starts below.
+  SCREEN_EDGE_TITLE_ROW_HEIGHT = 26,
+  SCREEN_EDGE_TITLE_GAP = 3,
+  SCREEN_EDGE_DIVIDER_HEIGHT = 3,
+  -- Room under the tabs in the docked window's bottom band (the native tab
+  -- art reaches below its anchor); their tops hang from the band's divider.
+  SCREEN_EDGE_TAB_BAND_PAD_BOTTOM = 10,
+
   TOP_BAR_HEIGHT = 24,
   CONTENT_PADDING = 16,
   COMPOSER_HEIGHT = 44,
@@ -191,6 +205,13 @@ local Layout = {
   SETTINGS_LABEL_SPACING = 6,
   SETTINGS_SLIDER_ROW_SPACING = 32,
   SETTINGS_TOGGLE_ROW_SPACING = 16,
+  -- The standalone settings window: fixed size, its nav column, the level it
+  -- keeps in either strata, and its gap from the messenger.
+  SETTINGS_WINDOW_WIDTH = 720,
+  SETTINGS_WINDOW_HEIGHT = 580,
+  SETTINGS_NAV_WIDTH = 220,
+  SETTINGS_WINDOW_FRAME_LEVEL = 3000,
+  SETTINGS_WINDOW_GAP = 12,
 
   -- Misc
   MESSAGE_TIMESTAMP_GAP = 6,

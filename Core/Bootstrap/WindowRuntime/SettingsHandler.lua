@@ -19,6 +19,7 @@ local RefreshingSettings = SettingReactions.RefreshingSettings
 local EscapeSetting = SettingReactions.EscapeSetting
 local IconSettingReactions = SettingReactions.IconSettingReactions
 local ComposerSetting = SettingReactions.ComposerSetting
+local TwitchEmotesSetting = SettingReactions.TwitchEmotesSetting
 local DisplayName = ns.DisplayName or require("WhisperMessenger.Util.DisplayName")
 local WhoLookup = ns.WhoLookup or require("WhisperMessenger.Transport.WhoLookup")
 local Relationship = ns.Relationship or require("WhisperMessenger.Model.Relationship")
@@ -154,6 +155,12 @@ function SettingsHandler.Create(options)
         window.setScale(persistedValue)
       end
     end
+    if key == "windowOpacityInactive" then
+      local window = runtime.window
+      if window and window.peekInactiveOpacity then
+        window.peekInactiveOpacity()
+      end
+    end
 
     -- Reset to Defaults sends the default even when it is already set; moving
     -- the window then would drop it on an old saved spot.
@@ -177,6 +184,7 @@ function SettingsHandler.Create(options)
       end
     end
     ComposerSetting.Apply(runtime, key, persistedValue)
+    TwitchEmotesSetting.Apply(key, persistedValue, runtime)
     if key == "fontColor" and fonts.SetFontColor then
       fonts.SetFontColor(persistedValue or "default")
     end
@@ -272,6 +280,9 @@ function SettingsHandler.Create(options)
 
     if options.onDetachedSetting then
       options.onDetachedSetting(key, persistedValue)
+    end
+    if options.onScreenEdgeSetting then
+      options.onScreenEdgeSetting(key, persistedValue)
     end
   end
 end

@@ -41,12 +41,16 @@ function AutoOpenHooks.Create(deps)
     return true
   end
 
+  -- Lets a caller skip creating a conversation the messenger won't take over.
+  hooks.wouldRouteOutgoing = shouldRouteOutgoingToMessenger
+
   local function openAndSelect(conversationKey, forceFocus)
     deps.ensureWindow()
     deps.setWindowVisible(true)
     -- A whisper the user started (send-tell, reply, outgoing) must land on
-    -- screen, so close an addon panel or the options pane covering the chat.
-    -- An incoming whisper leaves them: it must not pull the user off a panel.
+    -- screen, so close an addon panel covering the chat (settings sit in their
+    -- own window and stay). An incoming whisper leaves the panel: it must not
+    -- pull the user off it.
     if forceFocus and deps.uncoverChat then
       deps.uncoverChat()
     end
