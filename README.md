@@ -69,3 +69,5 @@
 ### Благодарности
 
 Порт оригинального [Whisper Messenger](https://github.com/F0rty-Tw0/WhisperMessenger) для клиента Sirus. Все права на оригинальный аддон принадлежат его авторам.
+
+Авторы: F0rty_tw0, Рэйнбоу, accidev.
