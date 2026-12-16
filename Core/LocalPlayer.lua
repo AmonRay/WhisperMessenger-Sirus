@@ -33,8 +33,14 @@ function LocalPlayer.ClassTag()
   if type(_G.UnitClass) ~= "function" then
     return nil
   end
-  local ok, _, classTag = pcall(_G.UnitClass, "player")
-  return ok and nonEmpty(classTag) or nil
+  local ok, _, englishClass, _, classTag = pcall(_G.UnitClass, "player")
+  if not ok then
+    return nil
+  end
+  if type(classTag) ~= "string" then
+    classTag = englishClass
+  end
+  return nonEmpty(classTag)
 end
 
 function LocalPlayer.NormalizedRealm()

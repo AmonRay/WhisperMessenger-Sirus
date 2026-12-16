@@ -43,11 +43,22 @@ function CompactDock.Place(frame, slot, iconFrame)
 end
 
 -- Where a window with no saved position starts. Placed by its corner, so a
--- window wide for settings is centred once it returns to compact size.
+-- window wide for an addon panel is centred once it returns to compact size.
 function CompactDock.Center(frame)
   local L = Theme.LAYOUT
   frame:ClearAllPoints()
   frame:SetPoint("TOPLEFT", frame:GetParent() or _G.UIParent, "CENTER", -L.COMPACT_WINDOW_WIDTH / 2, L.COMPACT_WINDOW_HEIGHT / 2)
+end
+
+-- The full-height placement against a screen edge (the tab strip sits inside
+-- the window there). x (default 0) shifts it sideways, as the edge slide does.
+function CompactDock.PlaceAtEdge(frame, side, x)
+  local parent = frame:GetParent() or _G.UIParent
+  local edge = side == "right" and "RIGHT" or "LEFT"
+  local offset = x or 0
+  frame:ClearAllPoints()
+  frame:SetPoint("TOP" .. edge, parent, "TOP" .. edge, offset, 0)
+  frame:SetPoint("BOTTOM" .. edge, parent, "BOTTOM" .. edge, offset, 0)
 end
 
 -- The corner spot sticks out past the window's corner; the screen clamp only

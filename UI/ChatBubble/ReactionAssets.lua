@@ -6,6 +6,7 @@ end
 local Protocol = ns.MessageReactionProtocol or require("WhisperMessenger.Model.MessageReactionProtocol")
 local Fonts = ns.ThemeFonts or require("WhisperMessenger.UI.Theme.Fonts")
 local RestrictedEmojis = ns.RestrictedEmojis or require("WhisperMessenger.Model.RestrictedEmojis")
+local ItemLinkColor = ns.UIHyperlinksItemLinkColor or require("WhisperMessenger.UI.Hyperlinks.ItemLinkColor")
 
 local ReactionAssets = {}
 local KEYS = Protocol.REACTION_KEYS
@@ -98,20 +99,25 @@ function ReactionAssets.GetInlineTextureMarkup(key, fontSize)
   )
 end
 
--- senderName: who wrote the text. Personal (restricted) emojis render only
--- when it is one of their owners; otherwise the token stays literal.
-function ReactionAssets.FormatTextForDisplay(text, senderName, fontSize)
-  return (
-    tostring(text or ""):gsub(":([%a%d_]+):", function(key)
-      if RestrictedEmojis.IsRestricted(key) then
-        if RestrictedEmojis.CanUse(key, senderName) then
-          return RestrictedEmojis.GetInlineTextureMarkup(key, inlineIconSize(fontSize))
-        end
-        return ":" .. key .. ":"
+-- senderName (or opts.senderName): who wrote the text. Personal emojis render
+-- only for their owners. opts (maxWidth, animated) goes to the Twitch emote
+-- pass. Item links without a colour (Battle.net whispers) get their quality
+-- colour back.
+function ReactionAssets.FormatTextForDisplay(text, senderNameOrOpts, fontSize)
+  local opts = type(senderNameOrOpts) == "table" and senderNameOrOpts or nil
+  local senderName = opts and opts.senderName or senderNameOrOpts
+  local size = fontSize or (opts and opts.fontSize) or nil
+  local result = ItemLinkColor.Apply(tostring(text or "")):gsub(":([%a%d_]+):", function(key)
+    if RestrictedEmojis.IsRestricted(key) then
+      if RestrictedEmojis.CanUse(key, senderName) then
+        return RestrictedEmojis.GetInlineTextureMarkup(key, inlineIconSize(size))
       end
-      return ReactionAssets.GetInlineTextureMarkup(key, fontSize) or ":" .. key .. ":"
-    end)
-  )
+      return ":" .. key .. ":"
+    end
+    return ReactionAssets.GetInlineTextureMarkup(key, size) or ":" .. key .. ":"
+  end)
+  local Markup = ns.TwitchEmoteMarkup or require("WhisperMessenger.UI.TwitchEmotes.Markup")
+  return Markup.Replace(result, opts)
 end
 function ReactionAssets.GetIconSize()
   local size = tonumber(Fonts.GetFontSize and Fonts.GetFontSize()) or 12

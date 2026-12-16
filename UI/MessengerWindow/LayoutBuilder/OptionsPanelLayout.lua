@@ -8,6 +8,8 @@ local ScrollView = ns.ScrollView or require("WhisperMessenger.UI.ScrollView")
 local UIHelpers = ns.UIHelpers or require("WhisperMessenger.UI.Helpers")
 local Hud = ns.Hud or require("WhisperMessenger.UI.Theme.Hud")
 local NativeArt = ns.UIHelpersNativeArt or require("WhisperMessenger.UI.Helpers.NativeArt")
+local Metrics = ns.MessengerWindowLayoutMetrics or require("WhisperMessenger.UI.MessengerWindow.LayoutBuilder.Metrics")
+local ContactsSearchUI = ns.MessengerWindowLayoutContactsSearchUI or require("WhisperMessenger.UI.MessengerWindow.LayoutBuilder.ContactsSearchUI")
 local applyColorTexture = UIHelpers.applyColorTexture
 local sizeValue = UIHelpers.sizeValue
 
@@ -25,14 +27,17 @@ end
 
 -- Anchors a full-window pane (the options panel, an addon panel) inside
 -- `parent`: clear of the HUD panel borders, or of the custom title bar.
-function OptionsPanelLayout.AnchorPanel(panel, parent, nativeChrome, theme)
+-- bottomReserve (optional): height kept free at the bottom (the tab strip's
+-- band at a screen edge).
+function OptionsPanelLayout.AnchorPanel(panel, parent, nativeChrome, theme, bottomReserve)
+  local reserve = bottomReserve or 0
   if nativeChrome then
     local hudPadding = theme.LAYOUT.HUD_PANEL_PADDING
     panel:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, -hudPadding)
-    panel:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", 0, hudPadding)
+    panel:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", 0, hudPadding + reserve)
   else
     panel:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, -20)
-    panel:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", 0, 5)
+    panel:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", 0, 5 + reserve)
   end
 end
 
@@ -75,6 +80,18 @@ function OptionsPanelLayout.Build(factory, frame, initialState, options)
   optionsMenuBg:SetAllPoints(optionsMenu)
   paintPane(optionsMenuBg, nativeChrome, theme.COLORS.bg_secondary, applyTexture)
 
+  -- Fixed search box above the tab list, same look as the contacts one.
+  local searchHeight, searchMargin, searchClearButtonSize, searchBlock = Metrics.ContactsSearchMetrics(theme)
+  local settingsSearch = ContactsSearchUI.Build(factory, optionsMenu, {
+    contactsWidth = contactsWidth,
+    searchMargin = searchMargin,
+    searchHeight = searchHeight,
+    searchClearButtonSize = searchClearButtonSize,
+    theme = theme,
+    nativeChrome = nativeChrome,
+    placeholderKey = "Search settings",
+  })
+
   local menuPadding = theme.CONTENT_PADDING
   -- Set once the nav buttons exist (OptionsMenuButtons contentHeight).
   local measureMenuContent = nil
@@ -83,25 +100,28 @@ function OptionsPanelLayout.Build(factory, frame, initialState, options)
   local optionsMenuViewportHeight = nativePanelHeight or (initialState.height - theme.TOP_BAR_HEIGHT)
   local optionsMenuScrollView = scrollView.Create(factory, optionsMenu, {
     width = contactsWidth,
-    height = optionsMenuViewportHeight,
+    height = math.max(0, optionsMenuViewportHeight - searchBlock),
     step = 24,
+    point = { "TOPLEFT", optionsMenu, "TOPLEFT", 0, -searchBlock },
   })
   if optionsMenuScrollView.scrollBar.ClearAllPoints then
     optionsMenuScrollView.scrollBar:ClearAllPoints()
   end
-  optionsMenuScrollView.scrollBar:SetPoint("TOPRIGHT", optionsMenu, "TOPRIGHT", -hudPadding, 0)
+  optionsMenuScrollView.scrollBar:SetPoint("TOPRIGHT", optionsMenu, "TOPRIGHT", -hudPadding, -searchBlock)
 
   local function refreshOptionsMenuScrollGeometry()
     local menuWidth = sizeValue(optionsMenu, "GetWidth", "width", contactsWidth)
     local menuHeight = sizeValue(optionsMenu, "GetHeight", "height", optionsMenuViewportHeight)
-    local menuContentHeight = math.max(menuHeight, measureMenuContent and measureMenuContent() or 0)
+    -- The tab list scrolls below the fixed search box.
+    local viewport = math.max(0, menuHeight - searchBlock)
+    local menuContentHeight = math.max(viewport, measureMenuContent and measureMenuContent() or 0)
 
     optionsMenuScrollView.totalWidth = menuWidth
-    optionsMenuScrollView.viewportHeight = menuHeight
+    optionsMenuScrollView.viewportHeight = viewport
     optionsMenuScrollView.hasOverflow = false
-    optionsMenuScrollView.scrollFrame:SetSize(menuWidth, menuHeight)
+    optionsMenuScrollView.scrollFrame:SetSize(menuWidth, viewport)
     optionsMenuScrollView.content:SetSize(menuWidth, menuContentHeight)
-    optionsMenuScrollView.scrollBar:SetHeight(menuHeight)
+    optionsMenuScrollView.scrollBar:SetHeight(viewport)
     scrollView.RefreshMetrics(optionsMenuScrollView, menuContentHeight)
   end
 
@@ -175,6 +195,8 @@ function OptionsPanelLayout.Build(factory, frame, initialState, options)
     optionsContentBg = optionsContentBg,
     optionsScrollView = optionsScrollView,
     optionsContentHeight = OPTIONS_CONTENT_HEIGHT,
+    settingsSearch = settingsSearch,
+    settingsSearchBlockHeight = searchBlock,
   }
 end
 

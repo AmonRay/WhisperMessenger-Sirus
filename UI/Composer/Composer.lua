@@ -23,6 +23,9 @@ local ComposerRows = ns.ComposerRows or require("WhisperMessenger.UI.Composer.Co
 local ComposerInputBox = ns.ComposerInputBox or require("WhisperMessenger.UI.Composer.ComposerInputBox")
 local ComposerRelayout = ns.ComposerRelayout or require("WhisperMessenger.UI.Composer.ComposerRelayout")
 local ComposerHistory = ns.ComposerHistory or require("WhisperMessenger.UI.Composer.ComposerHistory")
+local ComposerPadHint = ns.ComposerPadHint or require("WhisperMessenger.UI.Composer.ComposerPadHint")
+local TwitchSuggest = ns.ComposerTwitchSuggestWiring or require("WhisperMessenger.UI.Composer.ComposerTwitchSuggestWiring")
+local FlavorCompat = ns.FlavorCompat or require("WhisperMessenger.Core.FlavorCompat")
 
 local Composer = {}
 
@@ -31,6 +34,7 @@ local Composer = {}
 -- options.getQuickReplies(): saved quick-reply list (nil = defaults).
 -- options.onReplyChanged(replyTo | nil): the open conversation's reply target.
 -- options.getDeselectOnSend(): the "deselect after sending" setting.
+-- options.getSendQuickReplyOnPick(): the "send quick replies right away" setting.
 -- options.onHeightChanged(height): the bar's new height, when it changes.
 -- options.showEmojiButton: false builds without the emoji button.
 -- options.onNavTargetsChanged(): a button was shown or hidden (gamepad rescan).
@@ -62,6 +66,13 @@ function Composer.Create(factory, parent, selectedContact, onSend, onEscape, get
 
   local inputBox = ComposerInputBox.Create(factory, pane)
   local box, input = inputBox.box, inputBox.input
+  -- Controller hint: only where the pad can focus the box (template box, gamepad API).
+  local padHint
+  local hasPadUI = FlavorCompat.HasGamepadUI()
+
+  if inputBox.scroll ~= nil and hasPadUI then
+    padHint = ComposerPadHint.Create(factory, pane, { input = input, box = box })
+  end
   local rows = ComposerRows.Create(pane, Theme.FONTS.composer_input)
   local limit = ComposerLimit.Create(input)
   local sendFocus = ComposerSendFocus.Create(pane, input, {
@@ -72,11 +83,19 @@ function Composer.Create(factory, parent, selectedContact, onSend, onEscape, get
       return not sendDisabled
     end,
   }, { createFrame = factory.CreateFrame })
+  -- Built below, once its parts exist; the launchers call it only on a pick.
+  local submitMessage, sendText
   local launchers = ComposerLaunchers.Create(factory, pane, input, {
     enabled = not sendDisabled,
     getMaxBytes = limit.messageMaxBytes,
     getQuickReplies = options.getQuickReplies,
     showEmoji = options.showEmojiButton ~= false,
+    getSendQuickReplyOnPick = options.getSendQuickReplyOnPick,
+    submit = function()
+      if submitMessage then
+        submitMessage()
+      end
+    end,
   })
   local layoutParts = {
     pane = pane,
@@ -137,7 +156,7 @@ function Composer.Create(factory, parent, selectedContact, onSend, onEscape, get
     PickerStyles.HideTooltip()
   end)
 
-  local submitMessage, sendText = ComposerSubmit.Create({
+  submitMessage, sendText = ComposerSubmit.Create({
     input = input,
     replies = replies,
     limit = limit,
@@ -150,8 +169,11 @@ function Composer.Create(factory, parent, selectedContact, onSend, onEscape, get
     end,
     afterClear = relayout.refresh,
   })
-  -- A quick reply is sent as it is picked; the typed draft stays in the box.
-  launchers.setQuickReplySend(sendText)
+  -- Without an explicit "send quick replies right away" setting, a quick reply
+  -- is sent as its own line and the typed draft stays in the box.
+  if options.getSendQuickReplyOnPick == nil then
+    launchers.setQuickReplySend(sendText)
+  end
 
   local function syncPlaceholder(text)
     if text == nil or text == "" then
@@ -201,6 +223,7 @@ function Composer.Create(factory, parent, selectedContact, onSend, onEscape, get
   input:SetScript("OnEnterPressed", submitMessage)
   button:SetScript("OnClick", submitMessage)
   ComposerInputBox.WireEscape(input, replies, getDoubleEscapeToClose, onEscape)
+  local twitchSuggest = TwitchSuggest.Attach(factory, pane, input, { anchor = box, limit = limit, history = history, refresh = onTextChanged })
 
   return {
     frame = pane,
@@ -217,6 +240,9 @@ function Composer.Create(factory, parent, selectedContact, onSend, onEscape, get
     quickReplyButton = launchers.quickReplyButton,
     quickReplyPicker = launchers.quickReplyPicker,
     placeholder = placeholder,
+    padHint = padHint,
+    twitchSuggest = twitchSuggest,
+    submit = input:GetScript("OnEnterPressed"),
     loadDraft = loadDraft,
     -- Cap for the conversation's channel; set before its draft loads.
     setMaxBytes = limit.setChannel,
@@ -253,6 +279,9 @@ function Composer.Create(factory, parent, selectedContact, onSend, onEscape, get
       end
       paintSendButton(sendDisabled, false)
       launchers.refreshTheme()
+      if padHint then
+        padHint.refreshTheme()
+      end
       relayout.refreshWidth()
     end,
     getHeight = relayout.getHeight,

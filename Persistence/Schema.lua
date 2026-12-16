@@ -11,7 +11,6 @@ function Schema.NewAccountState()
     conversations = {},
     channelMessages = {},
     filters = { ignored = {}, rules = {} },
-    settings = { blockChatInInstances = false },
   }
 end
 

@@ -55,10 +55,13 @@ function SettingsPanels.Create(factory, options)
         windowOpacityActive = settingsConfig.windowOpacityActive,
         hudStyle = settingsConfig.hudStyle,
         compactLayout = settingsConfig.compactLayout,
+        screenEdge = settingsConfig.screenEdge,
+        edgeGlow = settingsConfig.edgeGlow,
         windowAnimation = settingsConfig.windowAnimation,
         iconDock = settingsConfig.iconDock,
         openAtSavedSpot = settingsConfig.openAtSavedSpot,
         showEmojiButton = settingsConfig.showEmojiButton,
+        showTwitchEmotes = settingsConfig.showTwitchEmotes,
       },
     },
     {
@@ -70,6 +73,7 @@ function SettingsPanels.Create(factory, options)
         dimWhenMoving = settingsConfig.dimWhenMoving,
         autoFocusComposer = settingsConfig.autoFocusComposer,
         deselectComposerOnSend = settingsConfig.deselectComposerOnSend,
+        sendQuickReplyOnPick = settingsConfig.sendQuickReplyOnPick,
         hideOnCombat = settingsConfig.hideOnCombat,
         blockChatInInstances = settingsConfig.blockChatInInstances == true,
         escapeClosesWindow = settingsConfig.escapeClosesWindow,
@@ -213,6 +217,10 @@ function SettingsPanels.Create(factory, options)
     end
     if context.layout and context.layout.applyTheme then
       context.layout.applyTheme(theme)
+    end
+    local settingsWindow = context.layout and context.layout.settingsWindow
+    if settingsWindow and settingsWindow.refreshTheme then
+      settingsWindow.refreshTheme(theme)
     end
     if context.conversation and context.conversation.refreshTheme then
       context.conversation.refreshTheme()

@@ -14,6 +14,7 @@ ToggleSpecs.DEFAULTS = {
   dimWhenMoving = true,
   autoFocusComposer = false,
   deselectComposerOnSend = false,
+  sendQuickReplyOnPick = false,
   escapeClosesWindow = true,
   doubleEscapeToClose = false,
   hideOnCombat = false,
@@ -67,6 +68,18 @@ function ToggleSpecs.Build(config, onChange)
           "After you send a message, the cursor leaves the text box so your keys control the game again. While the messenger is open, Enter puts the cursor back."
         ),
         text("In combat, only while the mouse is over the window."),
+      },
+    },
+    {
+      key = "sendQuickReplyOnPick",
+      labelKey = "Send quick replies right away",
+      initial = config.sendQuickReplyOnPick == true,
+      onChange = function(value)
+        onChange("sendQuickReplyOnPick", value)
+      end,
+      tooltipLines = {
+        text("Send quick replies right away"),
+        text("Picking a quick reply sends it at once, as if you pressed Enter. Anything you already typed goes out with it."),
       },
     },
     {

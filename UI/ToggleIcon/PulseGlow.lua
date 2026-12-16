@@ -22,23 +22,29 @@ local PulseGlow = {}
 
 PulseGlow.TEXTURE = INNER_GLOW_TEXTURE
 
-local function pulseAlphaAt(elapsed)
-  local t = elapsed % PULSE_CYCLE
-  if t < PULSE_FADE_IN then
-    return PULSE_PEAK_ALPHA * (t / PULSE_FADE_IN)
+local function pulseAlphaAt(elapsed, stretch)
+  stretch = stretch or 1
+  local fadeIn = PULSE_FADE_IN * stretch
+  local hold = PULSE_PEAK_HOLD * stretch
+  local fadeOut = PULSE_FADE_OUT * stretch
+  local t = elapsed % (PULSE_CYCLE * stretch)
+  if t < fadeIn then
+    return PULSE_PEAK_ALPHA * (t / fadeIn)
   end
-  t = t - PULSE_FADE_IN
-  if t < PULSE_PEAK_HOLD then
+  t = t - fadeIn
+  if t < hold then
     return PULSE_PEAK_ALPHA
   end
-  t = t - PULSE_PEAK_HOLD
-  return PULSE_PEAK_ALPHA * (1 - t / PULSE_FADE_OUT)
+  t = t - hold
+  return PULSE_PEAK_ALPHA * (1 - t / fadeOut)
 end
 
 function PulseGlow.Create(factory, frame, options)
   options = options or {}
   local theme = options.theme or Theme
   local accent = options.accent or theme.COLORS.accent
+  -- options.cycleSeconds stretches the three phases, keeping their shares.
+  local stretch = (options.cycleSeconds or PULSE_CYCLE) / PULSE_CYCLE
   local glowFrame = factory.CreateFrame("Frame", nil, frame)
   -- Follows the host's size, including hosts sized after Create (title-bar buttons) and widget resizes.
   glowFrame:SetAllPoints(frame)
@@ -67,13 +73,13 @@ function PulseGlow.Create(factory, frame, options)
       if type(fadeIn) == "table" and type(fadeIn.SetFromAlpha) == "function" and type(fadeOut) == "table" then
         fadeIn:SetFromAlpha(0)
         fadeIn:SetToAlpha(PULSE_PEAK_ALPHA)
-        fadeIn:SetDuration(PULSE_FADE_IN)
-        fadeIn:SetEndDelay(PULSE_PEAK_HOLD)
+        fadeIn:SetDuration(PULSE_FADE_IN * stretch)
+        fadeIn:SetEndDelay(PULSE_PEAK_HOLD * stretch)
         fadeIn:SetOrder(1)
 
         fadeOut:SetFromAlpha(PULSE_PEAK_ALPHA)
         fadeOut:SetToAlpha(0)
-        fadeOut:SetDuration(PULSE_FADE_OUT)
+        fadeOut:SetDuration(PULSE_FADE_OUT * stretch)
         fadeOut:SetOrder(2)
 
         if ag.SetScript then
@@ -105,7 +111,7 @@ function PulseGlow.Create(factory, frame, options)
     glowFrame:SetAlpha(0)
     glowFrame:SetScript("OnUpdate", function(_, elapsed)
       pulseElapsed = pulseElapsed + (tonumber(elapsed) or 0)
-      glowFrame:SetAlpha(pulseAlphaAt(pulseElapsed))
+      glowFrame:SetAlpha(pulseAlphaAt(pulseElapsed, stretch))
     end)
   end
 

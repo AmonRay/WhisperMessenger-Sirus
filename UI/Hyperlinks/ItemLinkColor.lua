@@ -3,6 +3,7 @@ if type(ns) ~= "table" then
   ns = {}
 end
 
+local WrathTimer = ns.WrathCompatTimer or require("WhisperMessenger.Core.WrathCompat.Timer")
 local find, sub, concat = string.find, string.sub, table.concat
 
 -- Battle.net whispers strip the quality colour from item links: they arrive
@@ -118,10 +119,7 @@ function ItemLinkColor.HandleItemInfo(itemID, success)
     return
   end
   notifyQueued = true
-  local timer = _G.C_Timer
-  if type(timer) == "table" and type(timer.After) == "function" then
-    timer.After(0, notifyWatchers)
-  else
+  if not WrathTimer.AfterOn(_G.C_Timer, 0, notifyWatchers) then
     notifyWatchers()
   end
 end

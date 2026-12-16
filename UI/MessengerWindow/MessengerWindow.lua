@@ -4,8 +4,9 @@ if type(ns) ~= "table" then
 end
 
 local Theme = ns.Theme or require("WhisperMessenger.UI.Theme")
+local GamepadBuild = ns.GamepadBuild or require("WhisperMessenger.UI.Shared.GamepadBuild")
 local RowActions = ns.MessengerWindowRowActions or require("WhisperMessenger.UI.MessengerWindow.RowActions")
-local LifecycleWiring = ns.MessengerWindowLifecycleWiring or require("WhisperMessenger.UI.MessengerWindow.MessengerWindow.LifecycleWiring")
+local LifecycleSetup = ns.MessengerWindowLifecycleSetup or require("WhisperMessenger.UI.MessengerWindow.MessengerWindow.LifecycleSetup")
 local WindowShell = ns.MessengerWindowWindowShell or require("WhisperMessenger.UI.MessengerWindow.MessengerWindow.WindowShell")
 local PanelWiring = ns.MessengerWindowPanelWiring or require("WhisperMessenger.UI.MessengerWindow.MessengerWindow.PanelWiring")
 local ComposerRuntime = ns.MessengerWindowComposerRuntime or require("WhisperMessenger.UI.MessengerWindow.MessengerWindow.ComposerRuntime")
@@ -18,30 +19,29 @@ local WindowSizing = ns.MessengerWindowWindowSizing or require("WhisperMessenger
 local WindowSurface = ns.MessengerWindowWindowSurface or require("WhisperMessenger.UI.MessengerWindow.MessengerWindow.WindowSurface")
 local CompactWiring = ns.MessengerWindowCompactWiring or require("WhisperMessenger.UI.MessengerWindow.MessengerWindow.CompactWiring")
 local DockWiring = ns.MessengerWindowDockWiring or require("WhisperMessenger.UI.MessengerWindow.MessengerWindow.DockWiring")
+local EdgeWiring = ns.MessengerWindowEdgeWiring or require("WhisperMessenger.UI.MessengerWindow.MessengerWindow.EdgeWiring")
 local SavedStateApply = ns.MessengerWindowSavedStateApply or require("WhisperMessenger.UI.MessengerWindow.MessengerWindow.SavedStateApply")
+local GamepadWiring = ns.MessengerWindowGamepadWiring or require("WhisperMessenger.UI.MessengerWindow.MessengerWindow.GamepadWiring")
+local SettingsWindowGamepad = ns.MessengerWindowSettingsWindowGamepad
+  or require("WhisperMessenger.UI.MessengerWindow.SettingsWindow.SettingsWindowGamepad")
+local SettingsSearchController = ns.SettingsSearchController or require("WhisperMessenger.UI.MessengerWindow.SettingsSearch.SettingsSearchController")
 
 local MessengerWindow = {}
 
 function MessengerWindow.Create(factory, options)
   options = options or {}
+  factory = GamepadBuild.WrapFactory(factory)
 
   local shell = WindowShell.Build(factory, options)
   local settingsConfig, compactLayout = shell.settingsConfig, shell.compactLayout
   local initialState, windowGeometry = shell.initialState, shell.windowGeometry
-  local currentContactsWidth = shell.contactsWidth
   local chrome, frame, layout = shell.chrome, shell.frame, shell.layout
+  local gamepadWiring = GamepadWiring.Create(shell)
   local settingsRuntime = shell.settingsRuntime
-  local settingsPanels = settingsRuntime.settingsPanels
   local compactMode = CompactWiring.Hooks()
   local dock = DockWiring.Hooks()
+  local edge = EdgeWiring.Hooks()
   local rowActions = RowActions.Collect(options)
-
-  local function isShown(target)
-    if target and target.IsShown then
-      return target:IsShown()
-    end
-    return target ~= nil and target.shown == true
-  end
 
   -- Contacts runtime. The selection controller and conversation pane are
   -- built after it, so its callbacks read these locals at call time.
@@ -65,8 +65,8 @@ function MessengerWindow.Create(factory, options)
       return conversation
     end,
     getSelectedConversationKey = getSelectedConversationKey,
+    onNavTargetsChanged = gamepadWiring.refresh,
   })
-  local contactsController = contactsRuntime.contactsController
   local refreshContacts = contactsRuntime.refreshContacts
   local getCurrentContacts = contactsRuntime.getCurrentContacts
 
@@ -99,15 +99,12 @@ function MessengerWindow.Create(factory, options)
     onPanesShown = function()
       compactMode.onPanesShown()
     end,
-    getContactsRail = function()
-      return contactsRail
-    end,
     tabToggle = contactsRuntime.tabToggle,
+    onNavTargetsChanged = gamepadWiring.refresh,
   })
   local panelHost = panelWiring.panelHost
   local windowVisibility = panelWiring.windowVisibility
   local setOptionsVisible = windowVisibility.setOptionsVisible
-  local closeWindow = windowVisibility.closeWindow
 
   local composerRuntime = ComposerRuntime.Create(factory, {
     frame = frame,
@@ -117,83 +114,63 @@ function MessengerWindow.Create(factory, options)
     conversation = conversation,
     messageActions = messageActions,
     settingsRuntime = settingsRuntime,
-    closeWindow = closeWindow,
+    closeWindow = windowVisibility.closeWindow,
     refreshContacts = refreshContacts,
     onSelectionChanged = function(key)
       compactMode.onSelection(key)
     end,
+    onNavTargetsChanged = gamepadWiring.refresh,
   })
   local composer = composerRuntime.composer
   local composerInput = composer.input
   local windowAlpha = composerRuntime.windowAlpha
-  local refreshWindowAlpha = windowAlpha.refreshWindowAlpha
   selectionController = composerRuntime.selectionController
   local refreshSelection = composerRuntime.refreshSelection
-  local isComposerFocusHeld = composerRuntime.isComposerFocusHeld
 
   local wrappedPosition, onResetWindowPosition = CompactWiring.WrapPosition(compactMode, options)
-  local onPositionChanged = DockWiring.WrapPosition(dock, wrappedPosition)
+  local onPositionChanged = DockWiring.WrapPosition(dock, EdgeWiring.WrapPosition(edge, wrappedPosition))
 
-  local relayoutWindow, scriptResult = LifecycleWiring.Setup({
-    layout = layout,
-    setContactsWidth = function(nextContactsWidth)
-      currentContactsWidth = nextContactsWidth or currentContactsWidth
-      windowGeometry.setContactsWidth(currentContactsWidth)
-    end,
-    composer = composer,
-    bindComposerHeight = composerRuntime.bindHeightChanged,
-    contactsController = contactsController,
+  local relayoutWindow, scriptResult = LifecycleSetup.Run(shell, options, {
+    composerRuntime = composerRuntime,
+    contactsRuntime = contactsRuntime,
     conversation = conversation,
-    refreshContacts = refreshContacts,
+    panelWiring = panelWiring,
+    compactMode = compactMode,
+    dock = dock,
+    edge = edge,
     getSelectedConversationKey = getSelectedConversationKey,
-    onContactsWidth = panelWiring.onContactsWidth,
-    getCurrentContacts = getCurrentContacts,
-    selectedContact = options.selectedContact,
-    initialConversation = options.conversation,
-    initialStatus = options.status,
-    refreshSelection = refreshSelection,
-    setOptionsVisible = setOptionsVisible,
-    chrome = chrome,
-    settingsPanels = settingsPanels,
-    closeWindow = closeWindow,
     onResetWindowPosition = onResetWindowPosition,
-    onWindowMoved = function()
-      dock.onWindowMoved()
-    end,
-    onResetIconPosition = options.onResetIconPosition,
-    onClearAllChats = options.onClearAllChats,
-    onStartConversation = options.onStartConversation,
-    isShown = isShown,
-    windowGeometry = windowGeometry,
-    frame = frame,
-    refreshWindowAlpha = refreshWindowAlpha,
     onPositionChanged = onPositionChanged,
-    onBack = function()
-      return compactMode.onBack()
-    end,
-    theme = Theme,
-    composerInput = composerInput,
-    getAutoFocusChatInput = function()
-      return not isComposerFocusHeld() and settingsConfig.autoFocusComposer == true and not compactMode.isListView()
-    end,
-    getEscapeClosesWindow = function()
-      return settingsConfig.escapeClosesWindow ~= false
-    end,
-    onStrataChanged = function(strata)
-      dock.onStrataChanged(strata)
-    end,
-    isWindowPart = function(candidate)
-      return dock.isWindowPart(candidate)
-    end,
-    isContactsCollapsed = windowGeometry.isCollapsed,
-    setContactsCollapsed = function(collapsed, pointerWidth)
-      contactsRail.snap(collapsed, pointerWidth)
-    end,
-    onStateApplied = function(appliedState)
-      contactsRail.setCollapsed(appliedState.contactsCollapsed == true)
+    getContactsRail = function()
+      return contactsRail
     end,
   })
   panelWiring.hookWindowHide()
+  gamepadWiring.attach({
+    composer = composer,
+    conversation = conversation,
+    compactMode = compactMode,
+    windowVisibility = windowVisibility,
+    tabToggle = contactsRuntime.tabToggle,
+  })
+  SettingsWindowGamepad.Attach(layout.settingsWindow, {
+    layout = layout,
+    settingsPanels = settingsRuntime and settingsRuntime.settingsPanels,
+    messengerFrame = frame,
+    messengerNav = gamepadWiring.nav,
+  })
+  EdgeWiring.Attach(edge, {
+    factory = factory,
+    frame = frame,
+    chrome = chrome,
+    layout = layout,
+    tabToggle = contactsRuntime.tabToggle,
+    panelHost = panelHost,
+    settingsConfig = settingsConfig,
+    compactLayout = compactLayout,
+    isAnimationOn = options.isGrowAnimationOn,
+    scriptResult = scriptResult,
+  })
   contactsRail = ContactsRail.Create({
     frame = frame,
     layout = layout,
@@ -212,6 +189,7 @@ function MessengerWindow.Create(factory, options)
     setOptionsVisible = setOptionsVisible,
     scriptResult = scriptResult,
   })
+  local settingsSearch = SettingsSearchController.Attach({ layout = layout, settingsRuntime = settingsRuntime, scriptResult = scriptResult })
 
   local windowSizing = WindowSizing.Create({
     frame = frame,
@@ -251,11 +229,12 @@ function MessengerWindow.Create(factory, options)
     hooks = dock,
     factory = factory,
     chrome = chrome,
-    windowOptions = options,
+    windowOptions = EdgeWiring.DockOptions(edge, options),
     windowAlpha = windowAlpha,
     onPositionChanged = onPositionChanged,
     buildState = windowGeometry.buildState,
   })
+  EdgeWiring.Bind(edge, dock, applySavedState, windowSizing.relayoutCurrentSize)
   -- One relayout at build, so a bar height reported before the first resize moves the panes.
   windowSizing.relayoutCurrentSize()
 
@@ -271,6 +250,7 @@ function MessengerWindow.Create(factory, options)
     refreshContacts = refreshContacts,
     getCurrentContacts = getCurrentContacts,
     selectionController = selectionController,
+    settingsSearch = settingsSearch,
   })
 
   return WindowSurface.Build({
@@ -297,6 +277,9 @@ function MessengerWindow.Create(factory, options)
     compactMode = compactLayout and compactMode or nil,
     dock = dock.dock,
     applySavedState = applySavedState,
+    applyScreenEdge = edge.applyLive,
+    edge = edge,
+    peekInactiveOpacity = windowAlpha.peekInactive,
   })
 end
 

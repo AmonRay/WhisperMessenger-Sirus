@@ -11,6 +11,7 @@ local PlayerLinkCodec = ns.UIHyperlinksPlayerLinkCodec or require("WhisperMessen
 local LinkClicks = {}
 
 local INLINE_LINK_TEMPLATE = "InlineHyperlinkFrameTemplate"
+local CURSOR_MENU = { atCursor = true }
 
 -- SetScript raises on a widget type the client has no such script for: on
 -- 3.3.5a a plain frame, button or font string has no hyperlink scripts at all.
@@ -53,12 +54,28 @@ function LinkClicks.CreateLinkFrame(factory, frameType, name, parent, extraTempl
 end
 
 local function resolveManualCopy()
-  if type(ns.ChatBubbleContextMenuManualCopy) == "table" then
-    return ns.ChatBubbleContextMenuManualCopy
+  if type(ns.ChatBubbleContextMenuManualCopyClipboard) == "table" then
+    return ns.ChatBubbleContextMenuManualCopyClipboard
   end
 
   if type(require) == "function" then
-    local ok, loaded = pcall(require, "WhisperMessenger.UI.ChatBubble.ContextMenu.ManualCopy")
+    local ok, loaded = pcall(require, "WhisperMessenger.UI.ChatBubble.ContextMenu.ManualCopy.Clipboard")
+    if ok and type(loaded) == "table" then
+      return loaded
+    end
+  end
+
+  return nil
+end
+
+-- Resolved at click time: the contact menu loads after this file.
+local function resolveContactMenu()
+  if type(ns.ContactsListContextMenu) == "table" then
+    return ns.ContactsListContextMenu
+  end
+
+  if type(require) == "function" then
+    local ok, loaded = pcall(require, "WhisperMessenger.UI.ContactsList.ContextMenu")
     if ok and type(loaded) == "table" then
       return loaded
     end
@@ -175,6 +192,36 @@ function LinkClicks.HandleClick(link, text, button, sourceFrame)
   return handleClickFallback(link, text, button, sourceFrame)
 end
 
+-- On Forever with the gamepad UI on a right-clicked player name opens WM's
+-- own contact menu: Blizzard's chat-frame handler would open a Blizzard menu,
+-- which taints from addon code there. The link is player:name:lineID:chatType:chatTarget, and a
+-- name may hold spaces. The menu opens at the cursor: the frame can be a
+-- whole transcript, far taller than the name. Returns true when the menu
+-- took the click.
+local function openContactMenu(frame, link, button)
+  if not FlavorCompat.UsesOwnMenus() or button ~= "RightButton" or type(link) ~= "string" then
+    return false
+  end
+  local name, lineID, chatType = string.match(link, "^player:([^:]+):?([^:]*):?([^:]*)")
+  if name == nil then
+    return false
+  end
+  local contactMenu = resolveContactMenu()
+  if contactMenu == nil or type(contactMenu.Open) ~= "function" then
+    return false
+  end
+
+  local keepsChatType = chatType ~= "" and chatType ~= "WHISPER"
+  local item = {
+    channel = "WOW",
+    displayName = name,
+    lineID = tonumber(lineID),
+    chatType = keepsChatType and chatType or nil,
+  }
+  contactMenu.Open(item, frame, nil, nil, nil, CURSOR_MENU)
+  return true
+end
+
 -- Our own frame's click script (see BindClick).
 local function routeClick(frame, link, text, button)
   link, text = decodeLink(link, text)
@@ -183,6 +230,10 @@ local function routeClick(frame, link, text, button)
   end
 
   if CombatItemRef.TryPin(link) then
+    return
+  end
+
+  if openContactMenu(frame, link, button) then
     return
   end
 
@@ -244,8 +295,9 @@ end
 -- whatever it calls, even Blizzard's own chat-frame click handler (a plain
 -- item click in combat then made ShowUIPanel print "Interface action
 -- failed"). Clicks go to that handler, except a shift-clicked player name for
--- the focused composer and a plain tooltip-link click in combat
--- (CombatItemRef). Without the handler, the click goes through HandleClick.
+-- the focused composer, a plain tooltip-link click in combat (CombatItemRef)
+-- and, on Forever with the gamepad UI on, a right-clicked player name
+-- (openContactMenu). Without the handler, the click goes through HandleClick.
 function LinkClicks.BindClick(frame, onLinkClick)
   if frame._wmSecureLinks then
     frame._wmOnLinkClick = onLinkClick

@@ -31,7 +31,7 @@ function BubbleIcon.CreateIcon(factory, parent, bubbleFrame, message, direction,
     classTag = message.senderClassTag
     if not classTag and type(_G.UnitClass) == "function" then
       local _, englishClass, _, playerTag = _G.UnitClass("player")
-      classTag = playerTag or englishClass
+      classTag = (type(playerTag) == "string" and playerTag) or englishClass
     end
     -- Not the ArmoryChat icon: on 3.3.5a that file is a sheet of chat icons
     -- and renders as a grid when no crop is applied.

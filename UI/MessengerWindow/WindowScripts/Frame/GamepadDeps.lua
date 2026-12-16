@@ -3,6 +3,8 @@ if type(ns) ~= "table" then
   ns = {}
 end
 
+local WrathTimer = ns.WrathCompatTimer or require("WhisperMessenger.Core.WrathCompat.Timer")
+
 -- How GamepadNav takes its deps: tests pass fakes, the game's own are the
 -- defaults.
 local GamepadDeps = {}
@@ -35,7 +37,7 @@ function GamepadDeps.defaultInCombat()
 end
 
 function GamepadDeps.defaultAfter(delay, fn)
-  _G.C_Timer.After(delay, fn)
+  WrathTimer.AfterOn(_G.C_Timer, delay, fn)
 end
 
 function GamepadDeps.defaultCreateFrame()

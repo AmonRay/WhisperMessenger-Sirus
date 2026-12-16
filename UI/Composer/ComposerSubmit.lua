@@ -4,6 +4,7 @@ if type(ns) ~= "table" then
 end
 
 local SlashCommand = ns.ComposerSlashCommand or require("WhisperMessenger.UI.Composer.SlashCommand")
+local ConversationSnapshot = ns.ConversationSnapshot or require("WhisperMessenger.Model.ConversationSnapshot")
 local PlainText = ns.PlainText or require("WhisperMessenger.Util.PlainText")
 
 -- Sending what the player typed: a slash command runs through the chat box,
@@ -41,29 +42,24 @@ function ComposerSubmit.Create(parts)
       return false
     end
 
-    local accepted = parts.onSend({
-      conversationKey = selectedContact.conversationKey,
-      target = selectedContact.displayName,
-      displayName = selectedContact.displayName,
-      channel = selectedContact.channel,
-      bnetAccountID = selectedContact.bnetAccountID,
-      conversationID = selectedContact.conversationID,
-      guid = selectedContact.guid,
-      gameAccountName = selectedContact.gameAccountName,
-      text = text,
-      replyTo = parts.replies.current(),
-    })
+    local payload = ConversationSnapshot.SendPayload(selectedContact, text)
+    payload.replyTo = parts.replies.current()
+    local accepted = parts.onSend(payload)
 
     return accepted ~= false
   end
 
   return function()
-    if parts.isDisabled() then
+    -- Enter on an empty box lets go of the cursor, like the game's own chat.
+    local text = input.GetText and input:GetText() or input.text
+    if text == nil or text == "" then
+      if input.ClearFocus then
+        input:ClearFocus()
+      end
       return
     end
 
-    local text = input.GetText and input:GetText() or input.text
-    if text == nil or text == "" then
+    if parts.isDisabled() then
       return
     end
 

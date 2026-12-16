@@ -14,7 +14,7 @@ local PREVIEW_REPLY_KEYS = {
 }
 local DESELECT_ON_SEND_KEYS = {
   "Deselect chat input after sending",
-  "After you send a message, the cursor leaves the text box so your keys control the game again. While the messenger is open, Enter puts the cursor back.",
+  "After you send a message, the cursor leaves the text box so your keys control the game again. Enter puts the cursor back while the mouse is over the messenger.",
 }
 local WIDGET_SHAPE_KEYS = {
   "Widget shape",
@@ -54,6 +54,8 @@ local BORDER_KEYS = {
   "Shows the circle or square behind the widget icon. Turn it off to show only the two chat bubbles.",
 }
 local REMOVED_KEYS = {
+  "Edge handle",
+  "While the window is closed, a small tab on the screen edge shows your unread count. Click it to open the window. Only while Screen edge is on.",
   "Square button background",
   "Shows a square behind the widget icon when the widget shape is square. Turn it off to show only the two chat bubbles.",
   "Only with the square widget shape.",
@@ -113,8 +115,18 @@ local EMOJI_BUTTON_KEYS = {
   "Show emoji button",
   "Shows the emoji button next to the message box. Turn it off to give the message box more room. Typed emoji codes still work.",
 }
+local SCREEN_EDGE_KEYS = {
+  "Screen edge",
+  "Holds the compact window against this edge of the screen at full height. It slides out when it opens and back in when it closes. Only while Compact window is on.",
+  "The compact window stays where you move it.",
+  "Edge glow",
+  "While the window is closed, the screen edge glows softly when you have unread whispers. Only while Screen edge is on.",
+}
+local PREVIEW_CARD_KEYS = { "Preview", "Ready for the raid tonight?", "On my way!", "Hover an option to preview it." }
 local LANGUAGE_RELOAD_KEY = "Reload the interface now to apply the language change?"
 local SEPARATE_KEY = "Separate %s"
+local OWN_MENU_KEYS = { "Open chat", "Copy name", "Report" }
+local DELETE_ALL_KEYS = { "Delete all", "Delete every chat on the %s tab (%d in total)?\n\nPinned chats are kept.", "Delete" }
 
 -- "%s|%d" for "Last seen %s ... %d"; "%%" is a literal percent, not a slot.
 local function formatSlots(text)
@@ -263,6 +275,16 @@ return function()
       assert(type(catalog[key]) == "string" and catalog[key] ~= "", code .. " is missing a translation for '" .. key .. "'")
     end
 
+    -- test_screen_edge_strings_are_translated
+    for _, key in ipairs(SCREEN_EDGE_KEYS) do
+      assert(type(catalog[key]) == "string" and catalog[key] ~= "", code .. " is missing a translation for '" .. key .. "'")
+    end
+
+    -- test_preview_card_strings_are_translated
+    for _, key in ipairs(PREVIEW_CARD_KEYS) do
+      assert(type(catalog[key]) == "string" and catalog[key] ~= "", code .. " is missing a translation for '" .. key .. "'")
+    end
+
     -- test_language_reload_prompt_is_translated
     assert(catalog[LANGUAGE_RELOAD_KEY] ~= nil, code .. " is missing a translation for '" .. LANGUAGE_RELOAD_KEY .. "'")
 
@@ -281,5 +303,15 @@ return function()
       string.find(catalog[BORDER_REASON_KEY], catalog["Show border"], 1, true),
       code .. " border reason should name the translated Show border toggle"
     )
+
+    -- test_own_menu_strings_are_translated
+    for _, key in ipairs(OWN_MENU_KEYS) do
+      assert(type(catalog[key]) == "string" and catalog[key] ~= "", code .. " is missing a translation for '" .. key .. "'")
+    end
+
+    -- test_delete_all_strings_are_translated
+    for _, key in ipairs(DELETE_ALL_KEYS) do
+      assert(type(catalog[key]) == "string" and catalog[key] ~= key, code .. " is missing a translation for '" .. key .. "'")
+    end
   end
 end

@@ -9,6 +9,7 @@ local LinkClicks = ns.UIHyperlinksLinkClicks or require("WhisperMessenger.UI.Hyp
 local setScriptIfSupported = LinkClicks.SetScriptIfSupported
 local ReactionAssets = ns.ChatBubbleReactionAssets or require("WhisperMessenger.UI.ChatBubble.ReactionAssets")
 local PlayerLinkCodec = ns.UIHyperlinksPlayerLinkCodec or require("WhisperMessenger.UI.Hyperlinks.PlayerLinkCodec")
+local ItemLinkColor = ns.UIHyperlinksItemLinkColor or require("WhisperMessenger.UI.Hyperlinks.ItemLinkColor")
 
 local function restoreTrailingEmojiToken(hyperlink)
   local link, display = string.match(hyperlink, "^|H(.-)|h(.-)|h$")
@@ -24,25 +25,19 @@ local function restoreTrailingEmojiToken(hyperlink)
   return "|H" .. link .. ":|h" .. display .. ":|h"
 end
 
--- Sender and font size of the text being formatted: personal emojis are gated
--- on the author and the emoji follows the chat font size. Formatting is
--- synchronous, so one pair of values covers the whole call.
-local activeSender = nil
-local activeFontSize = nil
-
-local function formatEmojiInPlainSegments(value)
+local function formatEmojiInPlainSegments(value, opts)
   local output = {}
   local cursor = 1
 
   while cursor <= #value do
     local hyperlinkStart, hyperlinkEnd = string.find(value, "|H.-|h.-|h", cursor)
     if hyperlinkStart == nil then
-      table.insert(output, ReactionAssets.FormatTextForDisplay(string.sub(value, cursor), activeSender, activeFontSize))
+      table.insert(output, ReactionAssets.FormatTextForDisplay(string.sub(value, cursor), opts))
       break
     end
 
     if hyperlinkStart > cursor then
-      table.insert(output, ReactionAssets.FormatTextForDisplay(string.sub(value, cursor, hyperlinkStart - 1), activeSender, activeFontSize))
+      table.insert(output, ReactionAssets.FormatTextForDisplay(string.sub(value, cursor, hyperlinkStart - 1), opts))
     end
 
     local hyperlink = string.sub(value, hyperlinkStart, hyperlinkEnd)
@@ -59,8 +54,8 @@ local function formatEmojiInPlainSegments(value)
   return table.concat(output)
 end
 
-local function formatPlainSegment(segment)
-  return formatEmojiInPlainSegments(UrlFormatter.FormatPlainSegment(segment))
+local function formatPlainSegment(segment, opts)
+  return formatEmojiInPlainSegments(UrlFormatter.FormatPlainSegment(segment), opts)
 end
 
 -- Link types whose GameTooltip:SetHyperlink has a side effect instead of a
@@ -88,15 +83,18 @@ end
 
 local Hyperlinks = {}
 
--- senderName (optional): author of the text, used to gate personal emojis.
-function Hyperlinks.FormatTextForDisplay(text, senderName, fontSize)
-  local value = QuestLinkText.Rewrite(tostring(text or ""), type(_G.WeakAuras) == "table")
+-- opts (maxWidth, animated) reach the Twitch emote pass unchanged.
+-- senderName/fontSize (or a positional sender name and font size)
+-- gate and size personal emojis.
+function Hyperlinks.FormatTextForDisplay(text, senderNameOrOpts, fontSize)
+  local opts = type(senderNameOrOpts) == "table" and senderNameOrOpts or nil
+  if opts == nil and (senderNameOrOpts ~= nil or fontSize ~= nil) then
+    opts = { senderName = senderNameOrOpts, fontSize = fontSize }
+  end
+  local value = ItemLinkColor.Apply(QuestLinkText.Rewrite(tostring(text or ""), type(_G.WeakAuras) == "table"))
   if value == "" then
     return ""
   end
-
-  activeSender = senderName
-  activeFontSize = fontSize
 
   local output = {}
   local cursor = 1
@@ -104,20 +102,18 @@ function Hyperlinks.FormatTextForDisplay(text, senderName, fontSize)
   while cursor <= #value do
     local hyperlinkStart, hyperlinkEnd = string.find(value, "|H.-|h.-|h", cursor)
     if hyperlinkStart == nil then
-      table.insert(output, formatPlainSegment(string.sub(value, cursor)))
+      table.insert(output, formatPlainSegment(string.sub(value, cursor), opts))
       break
     end
 
     if hyperlinkStart > cursor then
-      table.insert(output, formatPlainSegment(string.sub(value, cursor, hyperlinkStart - 1)))
+      table.insert(output, formatPlainSegment(string.sub(value, cursor, hyperlinkStart - 1), opts))
     end
 
     table.insert(output, PlayerLinkCodec.Encode(string.sub(value, hyperlinkStart, hyperlinkEnd)))
     cursor = hyperlinkEnd + 1
   end
 
-  activeSender = nil
-  activeFontSize = nil
   return table.concat(output)
 end
 

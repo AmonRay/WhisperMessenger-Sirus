@@ -8,13 +8,16 @@ local Fonts = ns.ThemeFonts or require("WhisperMessenger.UI.Theme.Fonts")
 local SettingsControls = ns.SettingsControls or require("WhisperMessenger.UI.Shared.SettingsControls")
 local Localization = ns.Localization or require("WhisperMessenger.Locale.Localization")
 local Hud = ns.Hud or require("WhisperMessenger.UI.Theme.Hud")
+local Presets = ns.ThemePresets or require("WhisperMessenger.UI.Theme.Presets")
+local BubbleColors = ns.ThemeBubbleColors or require("WhisperMessenger.UI.Theme.BubbleColors")
+local FontFamilies = ns.ThemeFontFamilies or require("WhisperMessenger.UI.Theme.FontFamilies")
 
 local Options = {}
 
 local OUTLINE_OPTION_SPECS = {
-  { key = "NONE", label = "None", tooltip = "No outline on text." },
-  { key = "OUTLINE", label = "Outline", tooltip = "Thin outline for readability." },
-  { key = "THICKOUTLINE", label = "Thick", tooltip = "Thick outline for maximum contrast." },
+  { key = "NONE", label = "None", tooltip = "No outline on text.", fontFlags = "" },
+  { key = "OUTLINE", label = "Outline", tooltip = "Thin outline for readability.", fontFlags = "OUTLINE" },
+  { key = "THICKOUTLINE", label = "Thick", tooltip = "Thick outline for maximum contrast.", fontFlags = "THICKOUTLINE" },
 }
 
 -- Theme preset display labels are branding (Midnight, Shadowlands, Draenor,
@@ -40,6 +43,20 @@ local HUD_STYLE_SPECS = {
   { key = "retail", label = "Modern", tooltip = "Uses the modern game window style. Requires /reload to apply." },
 }
 
+local SCREEN_EDGE_SPECS = {
+  { key = "off", label = "Off", tooltip = "The compact window stays where you move it." },
+  {
+    key = "left",
+    label = "Left",
+    tooltip = "Holds the compact window against this edge of the screen at full height. It slides out when it opens and back in when it closes. Only while Compact window is on.",
+  },
+  {
+    key = "right",
+    label = "Right",
+    tooltip = "Holds the compact window against this edge of the screen at full height. It slides out when it opens and back in when it closes. Only while Compact window is on.",
+  },
+}
+
 local BUBBLE_COLOR_LABELS = {
   default = { label = "Default", tooltip = "Uses your theme's bubble colors." },
   shadow = { label = "Shadow", tooltip = "Muted dark tones." },
@@ -56,9 +73,15 @@ local function localizeOptionSpecs(specs)
       key = spec.key,
       label = Localization.Text(spec.label),
       tooltip = Localization.Text(spec.tooltip),
+      fontFlags = spec.fontFlags,
     }
   end
   return localized
+end
+
+-- The active theme's palette: "default" bubble and text swatches follow it, not Theme.COLORS.
+local function activePalette()
+  return Presets.Get(Theme.GetPreset()) or Presets.Get(Presets.WOW_DEFAULT)
 end
 
 function Options.BuildFontOptions()
@@ -68,6 +91,7 @@ function Options.BuildFontOptions()
     result[#result + 1] = {
       key = family.key,
       label = family.key == "default" and Localization.Text(family.label) or family.label,
+      fontPath = FontFamilies.FetchPath(family.key),
     }
   end
   return result
@@ -79,12 +103,14 @@ end
 
 function Options.BuildFontColorOptions()
   local presets = Fonts.ListFontColorPresets and Fonts.ListFontColorPresets() or {}
+  local palette = activePalette()
   local result = {}
   for _, p in ipairs(presets) do
     result[#result + 1] = {
       key = p.key,
       label = Localization.Text(p.label),
       tooltip = p.rgba and (Localization.Text(p.label) .. Localization.Text(" text color")) or Localization.Text("Use theme colors"),
+      swatches = { p.rgba or palette.text_received },
     }
   end
   return result
@@ -105,18 +131,44 @@ function Options.BuildHudStyleOptions()
   return options
 end
 
+function Options.BuildScreenEdgeOptions()
+  return localizeOptionSpecs(SCREEN_EDGE_SPECS)
+end
+
 function Options.BuildThemePresetOptions()
   local keys = Theme.ListPresets and Theme.ListPresets() or { "wow_default", "elvui_dark", "plumber_warm" }
-  return SettingsControls.ProjectLabeledOptions(keys, PRESET_LABELS, function(key)
+  local options = SettingsControls.ProjectLabeledOptions(keys, PRESET_LABELS, function(key)
     return { label = key, tooltip = "Theme preset" }
   end, Localization.Text)
+  for _, option in ipairs(options) do
+    local palette = Presets.Get(option.key)
+    if palette then
+      option.swatches = { palette.bg_primary, palette.accent, palette.bg_bubble_out }
+    end
+  end
+  return options
 end
 
 function Options.BuildBubbleColorOptions()
   local keys = Theme.ListBubblePresets and Theme.ListBubblePresets() or { "default" }
-  return SettingsControls.ProjectLabeledOptions(keys, BUBBLE_COLOR_LABELS, function(key)
+  local options = SettingsControls.ProjectLabeledOptions(keys, BUBBLE_COLOR_LABELS, function(key)
     return { label = key, tooltip = "Bubble color preset" }
   end, Localization.Text)
+  local palette = activePalette()
+  for _, option in ipairs(options) do
+    local colors = BubbleColors.GetPresetColors(option.key) or palette
+    option.swatches = { colors.bg_bubble_in, colors.bg_bubble_out }
+  end
+  return options
+end
+
+-- Slider value labels: 0.7 → "70%", 12 → "12px".
+function Options.PercentLabel(v)
+  return tostring(math.floor(v * 100 + 0.5)) .. "%"
+end
+
+function Options.PixelLabel(v)
+  return tostring(math.floor(v + 0.5)) .. "px"
 end
 
 ns.AppearanceSettingsOptions = Options
