@@ -57,7 +57,7 @@ function HeaderElements.createFactionIcon(headerFrame, headerName, selectedConta
   if selectedContact and selectedContact.factionName then
     local factionPath = Theme.FactionIcon(selectedContact.factionName)
     if factionPath then
-      headerFactionIcon:SetTexture(factionPath)
+      Theme.ApplyFactionIcon(headerFactionIcon, factionPath)
       headerFactionIcon:Show()
     end
   end

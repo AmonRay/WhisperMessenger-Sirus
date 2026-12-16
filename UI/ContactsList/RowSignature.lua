@@ -4,6 +4,7 @@ if type(ns) ~= "table" then
 end
 
 local Theme = ns.Theme or require("WhisperMessenger.UI.Theme")
+local Factions = ns.IdentityFactions or require("WhisperMessenger.Model.Identity.Factions")
 local Hud = ns.Hud or require("WhisperMessenger.UI.Theme.Hud")
 local UIHelpers = ns.UIHelpers or require("WhisperMessenger.UI.Helpers")
 local Localization = ns.Localization or require("WhisperMessenger.Locale.Localization")
@@ -47,17 +48,6 @@ local function playerClassTag()
   return ok and classTag or nil
 end
 
--- Same-faction contacts hide their faction icon.
-
-local function playerFaction()
-  local fn = _G.UnitFactionGroup
-  if type(fn) ~= "function" then
-    return nil
-  end
-  local ok, faction = pcall(fn, "player")
-  return ok and faction or nil
-end
-
 -- The values every row of one refresh shares. Returns a table reused by
 -- every refresh. A row's position is fixed by its pool slot, so it is not
 -- part of the signature.
@@ -75,7 +65,7 @@ function RowSignature.Context(parent, options)
   context[9] = timeFormat
   context[10] = timeSource
   context[11] = playerClassTag()
-  context[12] = playerFaction()
+  context[12] = Factions.Player()
   -- Shown names follow the "Hide BattleTag numbers" option and name clashes.
   context[13] = DisplayName.Revision()
   context.selectedConversationKey = options.selectedConversationKey

@@ -4,6 +4,10 @@ if type(ns) ~= "table" then
 end
 
 local Russian = {
+  ["Old chats without a known realm: %d. Move all of them to %s? Choose Later to decide at your next login."] = "Старых чатов без привязки к реалму найдено %d. Перенести их все на %s? Если выбрать «Позже», вопрос появится при следующем входе.",
+  ["Permanently delete %d unassigned chats? This cannot be undone."] = "Удалить старые чаты без привязки к реалму (%d)? Отменить удаление нельзя.",
+  ["Move here"] = "Перенести",
+  ["Later"] = "Позже",
   -- General settings
   ["General Settings"] = "Общие настройки",
   ["Configure message storage, retention, and interface language."] = "Настройте хранение сообщений, сроки хранения и язык интерфейса.",
@@ -160,7 +164,7 @@ local Russian = {
   ["Auto-open on incoming whisper"] = "Открывать при входящем шепоте",
   ["Opens the messenger when you receive a whisper. Disabled during combat."] = "Открывает мессенджер при получении шепота. Отключено в бою.",
   ["Auto-open on outgoing whisper"] = "Открывать при исходящем шепоте",
-  ["Opens the messenger when you send a whisper or whisper from the friends list. Disabled during combat."] = "Открывает мессенджер при отправке шепота или шепоте из списка друзей. Отключено в бою.",
+  ["Type /w Name followed by a space or choose Whisper Leader to open a chat. Also opens on outgoing whispers. Disabled during combat."] = "Введите /w Ник и поставьте пробел или выберите «Шепнуть лидеру». Окно также открывается при отправке шепота. Отключено в бою.",
   ["Hide on entering combat"] = "Скрывать при вступлении в бой",
   ["Hides the messenger when combat starts and opens it again when combat ends. If you close it yourself during combat, it stays closed."] = "Скрывает мессенджер в начале боя и снова открывает его после боя. Если закрыть его самостоятельно во время боя, он останется закрытым.",
   ["Esc closes the window"] = "Esc закрывает окно",
@@ -229,6 +233,7 @@ local Russian = {
   ["Controls how transparent the widget is when not hovered."] = "Управляет прозрачностью виджета, когда на него не наведён курсор.",
   ["Alliance"] = "Альянс",
   ["Horde"] = "Орда",
+  ["Renegade"] = "Ренегат",
   ["Party"] = "Группа",
   ["Raid"] = "Рейд",
   ["Instance (BG)"] = "Подземелье (Поле боя)",

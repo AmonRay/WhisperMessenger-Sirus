@@ -68,6 +68,8 @@ function NotificationSettings.Create(factory, parent, config, options)
       refreshMuted()
     elseif key == "soundChannel" then
       currentChannel = SoundPlayer.NormalizeChannel(value)
+    elseif key == "notificationSound" then
+      currentSound = value
     end
     onChange(key, value)
   end
@@ -111,8 +113,7 @@ function NotificationSettings.Create(factory, parent, config, options)
         return currentChannel
       end,
       onChange = function(value)
-        currentSound = value
-        onChange("notificationSound", value)
+        changed("notificationSound", value)
       end,
     }),
     { type = "selector", key = "notificationSound", default = DEFAULTS.notificationSound }

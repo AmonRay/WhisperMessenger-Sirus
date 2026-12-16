@@ -68,7 +68,7 @@ function StartConversationDialog.Open()
     styleStartConversationDialog(popup, DIALOG_NAME, "")
   end
 
-  local editBox = resolveConversationPopupEditBox(popup, DIALOG_NAME) or _G.StaticPopup1EditBox
+  local editBox = resolveConversationPopupEditBox(popup, DIALOG_NAME)
   if editBox and editBox.SetFocus then
     editBox:SetFocus()
   end
@@ -98,9 +98,21 @@ function StartConversationDialog.Wire(newConversationButton, options)
   dialog.OnAccept = function(popup)
     local editBox = resolveConversationPopupEditBox(popup, DIALOG_NAME)
     local playerName = TextLimits.Trim(editBox and editBox.GetText and editBox:GetText() or nil)
-    if playerName ~= nil and dialog._wmOnStartConversation then
-      dialog._wmOnStartConversation(playerName)
+    if not playerName or dialog._wmOnStartConversation(playerName) == false then
+      if editBox and editBox.SetFocus then
+        editBox:SetFocus()
+      end
+      return true
     end
+  end
+  dialog.EditBoxOnEnterPressed = function(editBox)
+    local popup = editBox:GetParent()
+    if not dialog.OnAccept(popup) then
+      popup:Hide()
+    end
+  end
+  dialog.EditBoxOnEscapePressed = function(editBox)
+    editBox:GetParent():Hide()
   end
   dialog._wmOnStartConversation = options.onStartConversation
   dialog.OnShow = function(popup, data)
@@ -108,6 +120,10 @@ function StartConversationDialog.Wire(newConversationButton, options)
     styleStartConversationDialog(popup, DIALOG_NAME, value)
   end
   dialog.OnHide = function(popup)
+    local editBox = resolveConversationPopupEditBox(popup, DIALOG_NAME)
+    if editBox and editBox.HasFocus and editBox:HasFocus() and editBox.ClearFocus then
+      editBox:ClearFocus()
+    end
     restoreStartConversationDialog(popup, DIALOG_NAME)
   end
 

@@ -7,8 +7,118 @@ local Schema = ns.Schema or require("WhisperMessenger.Persistence.Schema")
 local Migrations = ns.Migrations or require("WhisperMessenger.Persistence.Migrations")
 local Helpers = ns.PersistenceHelpers or require("WhisperMessenger.Persistence.Helpers")
 local ConversationMerge = ns.ConversationMerge or require("WhisperMessenger.Model.ConversationMerge")
+local ChannelMessageKey = ns.ChannelMessageKey or require("WhisperMessenger.Model.ChannelMessageKey")
 
 local SavedState = {}
+SavedState.RealmKey = ChannelMessageKey.RealmKey
+
+local SERVER_KEYS = { [57] = "sirusx5", [22] = "neverestx3", [42] = "soulseekerx1", [9] = "scourgex2", [33] = "algalonx4", [5] = "legacyx10" }
+
+function SavedState.CurrentRealm(options)
+  local getName = options.getRealmName or _G.GetRealmName
+  local name = getName and getName()
+  local key = SavedState.RealmKey(name)
+  if not key then
+    local normal = options.getNormalizedRealmName or _G.GetNormalizedRealmName
+    local fallback = normal and normal()
+    key = SavedState.RealmKey(fallback)
+    if key then
+      name = fallback
+    end
+  end
+  if not key and type(_G["GetServerID"]) == "function" then
+    local ok, value = pcall(_G["GetServerID"])
+    local id = ok and tonumber(value)
+    if id and id > 0 then
+      key = SERVER_KEYS[id] or ("server" .. id)
+      name = key
+    end
+  end
+  if not key and options.accountState and options.accountState.realms then
+    name = type(name) == "string" and name ~= "" and name or "unknown"
+    key = "realm:" .. string.lower(name)
+  end
+  return key, name
+end
+
+local REALM_FIELDS = {
+  conversations = true,
+  channelMessages = true,
+  mergedCharacters = true,
+  separatedCharacters = true,
+  playerClasses = true,
+  widgetPreviewAcknowledgedAt = true,
+}
+
+local function prepareRealms(db)
+  local old = {}
+  for field in pairs(REALM_FIELDS) do
+    old[field], db[field] = db[field], nil
+  end
+  db.filters = db.filters or {}
+  old.ignored, db.filters.ignored = db.filters.ignored, nil
+  db.filters.rules = db.filters.rules or {}
+  db.filters.seededPresets = db.filters.seededPresets or {}
+  db.realms = {}
+  if next(old.conversations or {}) or next(old.ignored or {}) then
+    db.unassigned = old
+  end
+end
+
+local function realmBucket(db, key)
+  local bucket = db.realms[key]
+  if not bucket then
+    bucket = { conversations = {}, channelMessages = {}, playerClasses = {}, mergedCharacters = {}, separatedCharacters = {}, ignored = {} }
+    db.realms[key] = bucket
+  end
+  return bucket
+end
+
+local function claim(db, key, profile, takeAll)
+  local old = db.unassigned
+  if old then
+    Helpers.ClaimLegacy(function(destination)
+      return realmBucket(db, destination)
+    end, old, key, profile, takeAll)
+    if not next(old.conversations or {}) and not next(old.ignored or {}) then
+      db.unassigned = nil
+    end
+  end
+end
+
+function SavedState.OpenRealm(db, key, profile)
+  if not db.realms then
+    prepareRealms(db)
+  end
+  local bucket = realmBucket(db, key)
+  claim(db, key, profile)
+  db.settings = db.settings or {}
+  local filters = { ignored = bucket.ignored, rules = db.filters.rules, seededPresets = db.filters.seededPresets }
+  return setmetatable({ settings = db.settings, filters = filters }, {
+    __index = function(_, field)
+      return (REALM_FIELDS[field] and bucket or db)[field]
+    end,
+    __newindex = function(_, field, value)
+      local target = REALM_FIELDS[field] and bucket or db
+      target[field] = value
+    end,
+  })
+end
+
+function SavedState.ResolveUnassigned(db, key, keep)
+  if keep then
+    claim(db, key, nil, true)
+  end
+  db.unassigned = nil
+end
+
+function SavedState.PendingCount(db)
+  local count = 0
+  for _ in pairs(db.unassigned and db.unassigned.conversations or {}) do
+    count = count + 1
+  end
+  return count
+end
 
 local LegacyMigration = {}
 

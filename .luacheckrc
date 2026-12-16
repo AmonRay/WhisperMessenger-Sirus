@@ -137,6 +137,7 @@ read_globals = {
   "UnitIsConnected",
   "GetPlayerInfoByGUID",
   "GetNormalizedRealmName",
+  "GetServerID",
   "GetRealmName",
   "GetCurrentRegion",
   "GetUnitSpeed",

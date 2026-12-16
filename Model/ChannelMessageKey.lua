@@ -9,6 +9,15 @@ local ChannelMessageKey = {}
 
 local REALM_NOISE = "[ %-']"
 
+function ChannelMessageKey.RealmKey(realm)
+  if type(realm) ~= "string" then
+    return nil
+  end
+  local name = string.lower(realm):gsub("%s+", "")
+  name = name:gsub("^proxyeu", ""):gsub("^proxy", ""):gsub("%-?3%.3%.5.*$", "")
+  return string.match(name, "^([%a%d]+x%d+)$")
+end
+
 -- A secret name reads as empty, so it is never stored. Checked before any
 -- comparison: comparing a secret logs a blocked action in taint.log.
 function ChannelMessageKey.Normalize(name)
@@ -22,7 +31,7 @@ function ChannelMessageKey.Normalize(name)
     return lowered
   end
 
-  local cleanRealm = string.gsub(realm, REALM_NOISE, "")
+  local cleanRealm = ChannelMessageKey.RealmKey(realm) or string.gsub(realm, REALM_NOISE, "")
   if cleanRealm == "" then
     return base
   end

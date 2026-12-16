@@ -4,6 +4,7 @@ if type(ns) ~= "table" then
 end
 
 local Store = ns.ConversationStore or require("WhisperMessenger.Model.ConversationStore")
+local Factions = ns.IdentityFactions or require("WhisperMessenger.Model.Identity.Factions")
 
 -- Live presence between two WhisperMessenger users: typing indicators and
 -- "Seen" receipts. Payloads ride the existing WMRX addon-message prefix, so
@@ -16,6 +17,7 @@ local LivePresence = {}
 
 local VERSION = "1"
 local TYPING_TTL = 6
+local FACTION_INTERVAL = 300
 
 local function isWireId(value)
   return type(value) == "string" and #value > 0 and #value <= 32 and string.match(value, "^[A-Za-z0-9]+$") ~= nil
@@ -30,6 +32,31 @@ function LivePresence.EncodeSeen(wireId)
     return nil
   end
   return VERSION .. "|S|" .. wireId
+end
+
+function LivePresence.EncodeFaction(tag)
+  if Factions.IsKnown(tag) then
+    return VERSION .. "|F|" .. tag
+  end
+end
+
+function LivePresence.ShareFaction(runtime, payload, dispatch)
+  if payload.reactionControl or (payload.channel and payload.channel ~= "WOW") or not Factions.IsSirus() then
+    return
+  end
+  local key, tag = payload.conversationKey, runtime.localFaction
+  if not key or not Factions.IsKnown(tag) then
+    return
+  end
+  local now = runtime.now and runtime.now() or 0
+  runtime.factionSent = runtime.factionSent or {}
+  local last = runtime.factionSent[key]
+  if last and last.tag == tag and now - last.at < FACTION_INTERVAL then
+    return
+  end
+  if dispatch(runtime, payload, LivePresence.EncodeFaction(tag)) then
+    runtime.factionSent[key] = { tag = tag, at = now }
+  end
 end
 
 function LivePresence.Decode(payload)
@@ -51,6 +78,9 @@ function LivePresence.Decode(payload)
   end
   if kind == "S" and isWireId(value) then
     return { type = "seen", wireId = value }
+  end
+  if kind == "F" and Factions.IsKnown(value) then
+    return { type = "faction", faction = value }
   end
   return nil
 end

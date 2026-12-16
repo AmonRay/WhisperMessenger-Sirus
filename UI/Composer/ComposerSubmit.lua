@@ -18,14 +18,18 @@ local ComposerSubmit = {}
 function ComposerSubmit.Create(parts)
   local input, selectedContact = parts.input, parts.selectedContact
 
-  local function clearAfterSend()
-    parts.replies.clear()
+  local function clearAfterSend(keepFocus)
+    if not keepFocus then
+      parts.replies.clear()
+    end
     input:SetText("")
     parts.limit.remember()
     if parts.onDraftChanged then
       parts.onDraftChanged(selectedContact.conversationKey, "")
     end
-    parts.sendFocus.afterSend()
+    if not keepFocus then
+      parts.sendFocus.afterSend()
+    end
     parts.afterClear()
   end
 
@@ -66,8 +70,9 @@ function ComposerSubmit.Create(parts)
     -- A slash command never goes out as a whisper; with no chat box to run it, the text stays put.
     local command = SlashCommand.Parse(text)
     if command ~= nil then
-      if SlashCommand.Run(command) then
-        clearAfterSend()
+      local ran, keepFocus = SlashCommand.Run(command)
+      if ran then
+        clearAfterSend(keepFocus)
       end
       return
     end

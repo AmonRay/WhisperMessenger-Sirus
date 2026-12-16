@@ -4,6 +4,7 @@ if type(ns) ~= "table" then
 end
 
 local Identity = ns.Identity or require("WhisperMessenger.Model.Identity")
+local ChannelMessageKey = ns.ChannelMessageKey or require("WhisperMessenger.Model.ChannelMessageKey")
 local TextLimits = ns.TextLimits or require("WhisperMessenger.Util.TextLimits")
 local SecretValue = ns.SecretValue or require("WhisperMessenger.Util.SecretValue")
 
@@ -37,6 +38,11 @@ local function fullName(name)
     if realm ~= nil then
       name = name .. "-" .. realm
     end
+  end
+  local base, suffix = string.match(name, "^([^%-]+)%-(.+)$")
+  local realm = ChannelMessageKey.RealmKey(suffix)
+  if realm then
+    return lower(base) .. "-" .. realm
   end
   return (gsub(lower(name), "%s", ""))
 end

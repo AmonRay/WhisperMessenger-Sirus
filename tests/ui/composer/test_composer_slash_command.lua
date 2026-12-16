@@ -4,7 +4,7 @@ local FakeUI = require("tests.helpers.fake_ui")
 -- Text starting with "/" runs as a game slash command through the default
 -- chat box's own Enter handler instead of being whispered to the contact.
 
-local function build()
+local function build(deselect)
   local factory = FakeUI.NewFactory()
   local parent = factory.CreateFrame("Frame", "parent", nil)
   parent:SetSize(600, 50)
@@ -23,6 +23,9 @@ local function build()
     nil,
     nil,
     {
+      getDeselectOnSend = function()
+        return deselect
+      end,
       onDraftChanged = function(conversationKey, text)
         table.insert(drafts, { key = conversationKey, text = text })
       end,
@@ -61,8 +64,47 @@ return function()
   local savedChatFrame = rawget(_G, "DEFAULT_CHAT_FRAME")
   local savedChatInfo = rawget(_G, "C_ChatInfo")
   local savedRestrictedActions = rawget(_G, "C_RestrictedActions")
+  local savedCommands = _G.SlashCmdList
+  local savedFirst, savedSecond, savedOther = _G.SLASH_WEAKAURAS1, _G.SLASH_WEAKAURAS2, _G.SLASH_OTHER1
 
   local ok, err = pcall(function()
+    do
+      local calls = {}
+      local editBox = fakeChatEditBox()
+      rawset(_G, "DEFAULT_CHAT_FRAME", { editBox = editBox })
+      rawset(_G, "SLASH_WEAKAURAS1", "/weakauras")
+      rawset(_G, "SLASH_WEAKAURAS2", "/wa")
+      rawset(_G, "SlashCmdList", {
+        WEAKAURAS = function(args, box)
+          assert(box == editBox)
+          table.insert(calls, args)
+        end,
+      })
+      local composer, sent = build(true)
+      composer.input:SetFocus()
+      press(composer, " /WA ")
+      assert(#calls == 1 and calls[1] == "", "invoke the registered WeakAuras handler once")
+      assert(composer.input:GetText() == "" and composer.input:HasFocus(), "keep focus for Shift-click")
+      press(composer, "/va  help ")
+      press(composer, "/weakauras  Name Here")
+      assert(calls[2] == "help" and calls[3] == "Name Here")
+      rawset(_G, "SLASH_OTHER1", "/va")
+      _G.SlashCmdList.OTHER = function(args)
+        table.insert(calls, "other:" .. args)
+      end
+      press(composer, "/va real")
+      assert(calls[4] == "other:real", "an existing command takes precedence over the alias")
+      assert(#sent == 0 and #editBox.ran == 0)
+      rawset(_G, "SLASH_OTHER1", savedOther)
+      rawset(_G, "C_ChatInfo", {
+        InChatMessagingLockdown = function()
+          return true
+        end,
+      })
+      press(composer, "/wa")
+      assert(#calls == 4 and composer.input:GetText() == "/wa")
+      rawset(_G, "C_ChatInfo", savedChatInfo)
+    end
     -- test_slash_text_runs_through_default_chat_box_and_is_not_whispered
     do
       local editBox = fakeChatEditBox()
@@ -157,5 +199,9 @@ return function()
   rawset(_G, "C_ChatInfo", savedChatInfo)
   rawset(_G, "C_RestrictedActions", savedRestrictedActions)
   rawset(_G, "DEFAULT_CHAT_FRAME", savedChatFrame)
+  rawset(_G, "SlashCmdList", savedCommands)
+  rawset(_G, "SLASH_WEAKAURAS1", savedFirst)
+  rawset(_G, "SLASH_WEAKAURAS2", savedSecond)
+  rawset(_G, "SLASH_OTHER1", savedOther)
   assert(ok, err)
 end

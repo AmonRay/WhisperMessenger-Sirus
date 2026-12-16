@@ -4,6 +4,7 @@ if type(ns) ~= "table" then
 end
 
 local Factions = ns.IdentityFactions or require("WhisperMessenger.Model.Identity.Factions")
+local ChannelMessageKey = ns.ChannelMessageKey or require("WhisperMessenger.Model.ChannelMessageKey")
 
 local Identity = {}
 
@@ -14,7 +15,14 @@ function Identity.ShortName(name)
   if name ~= nil and type(_G.Ambiguate) == "function" then
     local ok, short = pcall(_G.Ambiguate, name, "none")
     if ok and short ~= nil then
-      return short
+      name = short
+    end
+  end
+  if type(name) == "string" and string.find(name, "-", 1, true) then
+    local base, suffix = string.match(name, "^([^%-]+)%-(.+)$")
+    local key = ChannelMessageKey.RealmKey(suffix)
+    if key and type(_G.GetRealmName) == "function" and key == ChannelMessageKey.RealmKey(_G.GetRealmName()) then
+      return base
     end
   end
   return name
