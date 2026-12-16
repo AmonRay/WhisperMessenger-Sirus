@@ -58,7 +58,7 @@ return function()
       hideFromDefaultChat = false,
       closeGameWhisperTab = true,
       autoOpenIncoming = true,
-      autoOpenOutgoing = true,
+      autoOpenOutgoing = false,
       requestsInbox = true,
       shareTypingStatus = false,
       shareReadReceipts = false,
@@ -68,7 +68,7 @@ return function()
     assert(changes.hideFromDefaultChat == true, "reset turns hide-from-chat on")
     assert(changes.closeGameWhisperTab == false, "reset turns closing the game tab off")
     assert(changes.autoOpenIncoming == false, "reset turns auto-open incoming off")
-    assert(changes.autoOpenOutgoing == false, "reset turns auto-open outgoing off")
+    assert(changes.autoOpenOutgoing == true, "reset turns auto-open outgoing on")
     assert(changes.requestsInbox == false, "reset turns the Requests inbox off")
     assert(changes.shareTypingStatus == true, "reset turns typing status on")
     assert(changes.shareReadReceipts == true, "reset turns read receipts on")
@@ -81,7 +81,7 @@ return function()
     assert(FindUI.isToggleOn(FindUI.toggle(result.frame, "Hide whispers from default chat")) == false, "never-saved hide-from-chat shows off")
     assert(FindUI.isToggleOn(FindUI.toggle(result.frame, "Close the game's whisper tab too")) == false, "closing the game tab defaults off")
     assert(FindUI.isToggleOn(FindUI.toggle(result.frame, "Auto-open on incoming whisper")) == false, "incoming defaults off")
-    assert(FindUI.isToggleOn(FindUI.toggle(result.frame, "Auto-open on outgoing whisper")) == false, "outgoing defaults off")
+    assert(FindUI.isToggleOn(FindUI.toggle(result.frame, "Auto-open on outgoing whisper")) == true, "outgoing defaults on")
     assert(FindUI.isToggleOn(FindUI.toggle(result.frame, "Put whispers from strangers in Requests")) == false, "Requests defaults off")
     assert(FindUI.isToggleOn(FindUI.toggle(result.frame, "Share typing status")) == true, "typing defaults on")
     assert(FindUI.isToggleOn(FindUI.toggle(result.frame, "Send read receipts")) == true, "receipts default on")
