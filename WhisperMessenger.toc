@@ -4,7 +4,9 @@
 ## Author: F0rty_tw0, Рэйнбоу, accidev
 ## Category: Chat
 ## IconTexture: Interface\AddOns\WhisperMessenger\Media\icon.tga
-## Version: v2.2.1
+## Version: v2.2.2
+## X-InnK: 1
+## X-InnK-Name: WhisperMessenger
 ## SavedVariables: WhisperMessengerDB
 ## SavedVariablesPerCharacter: WhisperMessengerCharacterDB
 ## X-Sirus-Category: 1
