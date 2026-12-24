@@ -4,6 +4,7 @@ if type(ns) ~= "table" then
 end
 
 local ChatLinkSources = ns.ComposerChatLinkSources or require("WhisperMessenger.UI.Composer.ChatLinkSources")
+local FlavorCompat = ns.FlavorCompat or require("WhisperMessenger.Core.FlavorCompat")
 local QuestLinkText = ns.QuestLinkText or require("WhisperMessenger.Model.QuestLinkText")
 local UrlFormatter = ns.UIHyperlinksUrlFormatter or require("WhisperMessenger.UI.Hyperlinks.UrlFormatter")
 
@@ -461,10 +462,18 @@ local function registerLinkHooks()
   end)
   ChatLinkSources.Register(insertFromBlizzard)
 
-  -- The one Blizzard slot the addon replaces; see activeWindowReplacement.
   if type(_G.ChatEdit_GetActiveWindow) == "function" and nativeGetActiveWindow == nil then
     nativeGetActiveWindow = _G.ChatEdit_GetActiveWindow
     _G.ChatEdit_GetActiveWindow = activeWindowReplacement
+    local restoreFocus = _G["ChatEdit_FocusActiveWindow"]
+    if FlavorCompat.isWrath335 and type(restoreFocus) == "function" then
+      _G["ChatEdit_FocusActiveWindow"] = function(...)
+        if not nativeGetActiveWindow() and focusedInput() then
+          return
+        end
+        return restoreFocus(...)
+      end
+    end
   end
 
   registeredLinkHooks = true

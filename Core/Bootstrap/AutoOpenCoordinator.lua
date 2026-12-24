@@ -11,35 +11,13 @@ local AutoOpenHooks = ns.BootstrapAutoOpenHooks or require("WhisperMessenger.Cor
 local Identity = ns.Identity or require("WhisperMessenger.Model.Identity")
 local ConversationOps = ns.BootstrapAutoOpenConversationOps or require("WhisperMessenger.Core.Bootstrap.AutoOpenCoordinator.ConversationOps")
 local Poller = ns.BootstrapAutoOpenPoller or require("WhisperMessenger.Core.Bootstrap.AutoOpenCoordinator.Poller")
+local EditBoxInterop = ns.BootstrapAutoOpenEditBoxInterop or require("WhisperMessenger.Core.Bootstrap.AutoOpenCoordinator.EditBoxInterop")
 local GameChatRead = ns.BootstrapGameChatRead or require("WhisperMessenger.Core.Bootstrap.GameChatRead")
 local WhoLookup = ns.WhoLookup or require("WhisperMessenger.Transport.WhoLookup")
 local RestrictedActions = ns.BootstrapRestrictedActions or require("WhisperMessenger.Core.Bootstrap.RestrictedActions")
 -- stylua: ignore end
 
 local AutoOpenCoordinator = {}
-
-local function focusComposer(runtime)
-  local window = runtime.window
-  if not (window and window.composer and window.composer.input and window.composer.input.SetFocus) then
-    return
-  end
-
-  local input = window.composer.input
-  input:SetFocus()
-
-  -- Reissue on the next frame: the synchronous SetFocus above races with
-  -- OnShow → refreshWindow → strata promotion, any of which can steal
-  -- focus before the frame has finished laying out. Reissuing once the
-  -- layout settles makes the reply flow land on the input consistently.
-  local timer = _G.C_Timer
-  if type(timer) == "table" and type(timer.After) == "function" then
-    WrathTimer.AfterOn(timer, 0, function()
-      if input and input.SetFocus then
-        input:SetFocus()
-      end
-    end)
-  end
-end
 
 -- Another addon's preview card onClick is running: SendWho is blocked once
 -- its code has run, so a whisper it starts asks nothing (its `who` asked first).
@@ -72,7 +50,7 @@ function AutoOpenCoordinator.Attach(options)
     setWindowVisible = runtime.setWindowVisible,
     selectConversation = windowRuntime.selectConversation,
     focusComposer = function()
-      focusComposer(runtime)
+      EditBoxInterop.focusComposer(runtime.window, _G.C_Timer)
     end,
     findConversationKeyByName = function(name)
       return ConversationOps.findConversationKeyByName(runtime, name)

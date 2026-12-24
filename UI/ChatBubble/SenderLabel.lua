@@ -16,6 +16,16 @@ local setFontObject = UIHelpers.setFontObject
 local setTextColor = UIHelpers.setTextColor
 
 local SenderLabel = {}
+local SENDER_ICON_SIZE = 14
+
+local function withSenderIcon(message, displayName)
+  if message.channel ~= "WOW" or displayName == "" or not (_G.LibStub and _G.LibStub.GetLibrary) then
+    return displayName
+  end
+  local chat = _G.LibStub:GetLibrary("LibInnKChat-1.0", true)
+  local icon = chat and chat.GetIcon(message.playerName, SENDER_ICON_SIZE)
+  return icon and (icon .. " " .. displayName) or displayName
+end
 
 -- Pooled frames are reused across renders. Creating a fresh FontString every
 -- render parents it to the recycled frame; WoW can't GC frame regions, so
@@ -171,6 +181,7 @@ function SenderLabel.CreateSenderLabel(factory, contentFrame, message, paneWidth
     local characterName = characterTagName(message, options)
     local nameSource = incomingNameSource(message, options, characterName)
     local displayName = GlyphCoverage.Apply(nameFS, DisplayName.Format(nameSource) or "")
+    displayName = withSenderIcon(message, displayName)
     -- "Name (20)": only "(20)" takes the difficulty colour.
     local level = message.senderLevel
     if DisplayName.ShowPlayerLevels() and type(level) == "number" and displayName ~= "" then
