@@ -3,7 +3,7 @@ if type(ns) ~= "table" then
   ns = {}
 end
 
-local WrathTimer = ns.WrathCompatTimer or require("WhisperMessenger.Core.WrathCompat.Timer")
+local LegacyTimer = ns.LegacyCompatTimer or require("WhisperMessenger.Core.LegacyCompat.Timer")
 
 local ContactSearch = ns.MessengerWindowContactSearch or require("WhisperMessenger.UI.MessengerWindow.MessengerWindow.ContactSearch")
 local GlyphCoverage = ns.ThemeGlyphCoverage or require("WhisperMessenger.UI.Theme.GlyphCoverage")
@@ -93,7 +93,7 @@ function ContactsSearchController.Create(options)
       return
     end
     local scheduled
-    scheduled = WrathTimer.TimerOn(timer, SEARCH_DEBOUNCE_SECONDS, function()
+    scheduled = LegacyTimer.TimerOn(timer, SEARCH_DEBOUNCE_SECONDS, function()
       if pendingRefreshTimer ~= scheduled then
         return
       end

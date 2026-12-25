@@ -4,6 +4,9 @@ All releases: **2.2.x (current)**
 
 ## [Unreleased]
 
+- Whisper Messenger now supports Sirus Reborn 5.4.8.
+- Fixed: On Sirus Reborn, links in message previews or contact notes could prevent the messenger from opening.
+
 ## [2.2.1] - 2026-12-15
 
 - Новое: у каждого реалма Sirus теперь свои чаты, черновики, счётчики непрочитанного, история каналов и список заблокированных игроков. Вход через Proxy или ProxyEU открывает ту же историю, что и прямое подключение.

@@ -3,7 +3,7 @@ if type(ns) ~= "table" then
   ns = {}
 end
 
-local WrathTimer = ns.WrathCompatTimer or require("WhisperMessenger.Core.WrathCompat.Timer")
+local LegacyTimer = ns.LegacyCompatTimer or require("WhisperMessenger.Core.LegacyCompat.Timer")
 
 local PointerFocus = ns.MessengerWindowWindowScriptsFramePointerFocus
   or require("WhisperMessenger.UI.MessengerWindow.WindowScripts.Frame.PointerFocus")
@@ -186,7 +186,7 @@ function EscapeOrder.New(frame, escapeKey, isEnabled)
       order.claim()
       return
     end
-    WrathTimer.AfterOn(timer, 0, function()
+    LegacyTimer.AfterOn(timer, 0, function()
       if yieldedTo == nil then
         order.claim()
       end
@@ -210,7 +210,7 @@ function EscapeOrder.New(frame, escapeKey, isEnabled)
     end
     local timer = _G.C_Timer
     if timer ~= nil and type(timer.After) == "function" then
-      WrathTimer.AfterOn(timer, MENU_CHECK_SECONDS, function()
+      LegacyTimer.AfterOn(timer, MENU_CHECK_SECONDS, function()
         watchMenu(menu)
       end)
     end

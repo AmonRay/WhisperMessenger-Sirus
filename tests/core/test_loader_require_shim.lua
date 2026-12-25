@@ -22,21 +22,21 @@ return function()
         return function(addonName, addonTable)
           assert(addonName == "WhisperMessenger", "the module must receive the addon name")
           assert(addonTable == ns, "the module must receive the shared addon table")
-          addonTable.WrathCompatSocial = { loaded = true }
-          return addonTable.WrathCompatSocial
+          addonTable.LegacyCompatSocial = { loaded = true }
+          return addonTable.LegacyCompatSocial
         end
       end,
     }
 
     assert(Loader.InstallRequireShim(env, "WhisperMessenger", ns) == true, "a client without require gets the shim")
-    local module = env.require("WhisperMessenger.Core.WrathCompat.Social")
+    local module = env.require("WhisperMessenger.Core.LegacyCompat.Social")
     assert(module ~= nil and module.loaded == true, "the shim must return what the module returns")
     assert(
-      requested[1] == "Interface\\AddOns\\WhisperMessenger\\Core\\WrathCompat\\Social.lua",
+      requested[1] == "Interface\\AddOns\\WhisperMessenger\\Core\\LegacyCompat\\Social.lua",
       "expected the module path, got " .. tostring(requested[1])
     )
 
-    env.require("WhisperMessenger.Core.WrathCompat.Social")
+    env.require("WhisperMessenger.Core.LegacyCompat.Social")
     assert(#requested == 1, "a module must be loaded once")
   end
 

@@ -3,7 +3,7 @@ if type(ns) ~= "table" then
   ns = {}
 end
 
-local WrathTimer = ns.WrathCompatTimer or require("WhisperMessenger.Core.WrathCompat.Timer")
+local LegacyTimer = ns.LegacyCompatTimer or require("WhisperMessenger.Core.LegacyCompat.Timer")
 
 local Identity = ns.Identity or require("WhisperMessenger.Model.Identity")
 local Store = ns.ConversationStore or require("WhisperMessenger.Model.ConversationStore")
@@ -46,7 +46,7 @@ local function focusComposerInput(window, timer)
   -- focus away between this synchronous SetFocus and the first rendered
   -- frame. Reissuing once the layout settles keeps the input focused.
   if type(timer) == "table" and type(timer.After) == "function" then
-    WrathTimer.AfterOn(timer, 0, function()
+    LegacyTimer.AfterOn(timer, 0, function()
       if input and input.SetFocus then
         input:SetFocus()
       end

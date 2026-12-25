@@ -3,7 +3,7 @@ if type(ns) ~= "table" then
   ns = {}
 end
 
-local WrathTimer = ns.WrathCompatTimer or require("WhisperMessenger.Core.WrathCompat.Timer")
+local LegacyTimer = ns.LegacyCompatTimer or require("WhisperMessenger.Core.LegacyCompat.Timer")
 
 local UIHelpers = ns.UIHelpers or require("WhisperMessenger.UI.Helpers")
 local ContextMenu = ns.ContactsListContextMenu or require("WhisperMessenger.UI.ContactsList.ContextMenu")
@@ -55,7 +55,7 @@ end
 local function deferHideActions(row)
   local CTimer = _G.C_Timer
   if CTimer and CTimer.After then
-    WrathTimer.AfterOn(CTimer, 0, function()
+    LegacyTimer.AfterOn(CTimer, 0, function()
       local AB = getActionButtons()
       local pointerInside = (row._wmIsPointerInside and row._wmIsPointerInside()) or isPointerInsideRow(row)
       if not pointerInside and effectiveActionHoverCount(row) == 0 then

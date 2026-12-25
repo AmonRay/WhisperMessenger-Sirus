@@ -3,7 +3,7 @@ if type(ns) ~= "table" then
   ns = {}
 end
 
-local WrathTimer = ns.WrathCompatTimer or require("WhisperMessenger.Core.WrathCompat.Timer")
+local LegacyTimer = ns.LegacyCompatTimer or require("WhisperMessenger.Core.LegacyCompat.Timer")
 
 -- ReplyToLast: taint-safe /r replacement.
 -- Routes through the messenger instead of Blizzard's chatEditLastTell.
@@ -52,7 +52,7 @@ function ReplyToLast.Create(deps)
 
     local timer = _G.C_Timer
     if type(timer) == "table" and type(timer.After) == "function" then
-      WrathTimer.AfterOn(timer, 0, function()
+      LegacyTimer.AfterOn(timer, 0, function()
         if input and input.SetFocus then
           input:SetFocus()
         end

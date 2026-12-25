@@ -3,7 +3,7 @@ if type(ns) ~= "table" then
   ns = {}
 end
 
-local WrathTimer = ns.WrathCompatTimer or require("WhisperMessenger.Core.WrathCompat.Timer")
+local LegacyTimer = ns.LegacyCompatTimer or require("WhisperMessenger.Core.LegacyCompat.Timer")
 local WeakAuraLinks = ns.WeakAuraLinks or require("WhisperMessenger.Util.WeakAuraLinks")
 
 -- Side-channel for quest links over character whispers.
@@ -145,7 +145,7 @@ local function scheduleCleanup(state, recordedAt)
   end
 
   state.questLinkCleanupScheduled = true
-  WrathTimer.AfterOn(timer, INBOX_TTL_SECONDS + 1, function()
+  LegacyTimer.AfterOn(timer, INBOX_TTL_SECONDS + 1, function()
     state.questLinkCleanupScheduled = false
     local now = cleanupNow(state, recordedAt + INBOX_TTL_SECONDS + 1)
     purgeExpiredInbox(state, now)

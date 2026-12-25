@@ -3,7 +3,7 @@ if type(ns) ~= "table" then
   ns = {}
 end
 
-local WrathTimer = ns.WrathCompatTimer or require("WhisperMessenger.Core.WrathCompat.Timer")
+local LegacyTimer = ns.LegacyCompatTimer or require("WhisperMessenger.Core.LegacyCompat.Timer")
 
 local Theme = ns.Theme or require("WhisperMessenger.UI.Theme")
 local UIHelpers = ns.UIHelpers or require("WhisperMessenger.UI.Helpers")
@@ -78,7 +78,7 @@ local function adjustActionHoverCount(row, delta)
   -- Row OnEnter can fire first, preventing bg flash and re-entrant events.
   local CTimer = _G.C_Timer
   if CTimer and CTimer.After then
-    WrathTimer.AfterOn(CTimer, 0, function()
+    LegacyTimer.AfterOn(CTimer, 0, function()
       if not isPointerInsideRow(row) and effectiveActionHoverCount(row) == 0 then
         row._wmRowHover = false
         restoreRowVisualState(row)

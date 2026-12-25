@@ -15,13 +15,37 @@ FlavorCompat.isClassic = not FlavorCompat.isRetail
 -- ponytail: no WOW_PROJECT_FOREVER exists; GetBuildInfo toc 16xxx is the only signal
 local FOREVER_TOC_MIN = 16000
 local FOREVER_TOC_MAX = 17000
-local tocVersion = nil
-if type(_G["GetBuildInfo"]) == "function" then
-  tocVersion = select(4, _G["GetBuildInfo"]())
-end
-FlavorCompat.isForever = type(tocVersion) == "number" and tocVersion >= FOREVER_TOC_MIN and tocVersion < FOREVER_TOC_MAX
 
-FlavorCompat.isWrath335 = projectId == nil and type(tocVersion) == "number" and tocVersion <= 30300
+local function buildInfo(env)
+  if type(env.GetBuildInfo) == "function" then
+    local ok, version, _, _, toc = pcall(env.GetBuildInfo)
+    if ok then
+      return version, toc
+    end
+  end
+end
+
+local function isMoP(version, toc)
+  return version == "5.4.8" or toc == 50408 or toc == 50400
+end
+
+function FlavorCompat.IsMoP548(env)
+  return isMoP(buildInfo(env or _G))
+end
+
+local function isWrath(project, version, toc)
+  return project == nil and type(toc) == "number" and toc <= 30300 and not isMoP(version, toc)
+end
+
+function FlavorCompat.IsWrath335(env)
+  env = env or _G
+  return isWrath(env.WOW_PROJECT_ID, buildInfo(env))
+end
+
+local clientVersion, tocVersion = buildInfo(_G)
+FlavorCompat.isForever = type(tocVersion) == "number" and tocVersion >= FOREVER_TOC_MIN and tocVersion < FOREVER_TOC_MAX
+FlavorCompat.isMoP548 = isMoP(clientVersion, tocVersion)
+FlavorCompat.isWrath335 = isWrath(projectId, clientVersion, tocVersion)
 
 -- 3.3.5a (Sirus): changing an override binding fires UPDATE_BINDINGS before
 -- the call returns, so other addons' handlers for it run inside this addon's

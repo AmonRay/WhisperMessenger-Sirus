@@ -3,7 +3,7 @@ if type(ns) ~= "table" then
   ns = {}
 end
 
-local WrathTimer = ns.WrathCompatTimer or require("WhisperMessenger.Core.WrathCompat.Timer")
+local LegacyTimer = ns.LegacyCompatTimer or require("WhisperMessenger.Core.LegacyCompat.Timer")
 
 local Theme = ns.Theme or require("WhisperMessenger.UI.Theme")
 local UIHelpers = ns.UIHelpers or require("WhisperMessenger.UI.Helpers")
@@ -171,7 +171,7 @@ local function scheduleSnapToEndRetry(view, Navigation, targetOffset, generation
 
   local timer = _G.C_Timer
   local clientHasTimer = type(timer) == "table" and type(timer.After) == "function"
-  if not clientHasTimer and not WrathTimer.IsWrath(_G) then
+  if not clientHasTimer and not LegacyTimer.UsesPrivateScheduler(_G) then
     return
   end
 
@@ -181,7 +181,7 @@ local function scheduleSnapToEndRetry(view, Navigation, targetOffset, generation
   end
 
   view._snapToEndRetryPendingGeneration = generation
-  WrathTimer.AfterOn(timer, 0, function()
+  LegacyTimer.AfterOn(timer, 0, function()
     if view._snapToEndRetryPendingGeneration == generation then
       view._snapToEndRetryPendingGeneration = nil
     end

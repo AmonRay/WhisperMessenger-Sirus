@@ -31,6 +31,7 @@ local CLASS_IDS = {
   SHAMAN = 7,
   MAGE = 8,
   WARLOCK = 9,
+  MONK = 10,
   DRUID = 11,
 }
 
@@ -64,7 +65,7 @@ end
 
 local function normalizedRealm(env)
   local getNormalized = env.GetNormalizedRealmName
-  if type(getNormalized) == "function" and env._wmWrathNormalizedShim ~= getNormalized then
+  if type(getNormalized) == "function" and env._wmLegacyNormalizedShim ~= getNormalized then
     local ok, realm = pcall(getNormalized)
     if ok and type(realm) == "string" and realm ~= "" then
       return realm
@@ -192,7 +193,7 @@ function Widgets.Install(env)
       return realmWithoutSeparators(env)
     end
     env.GetNormalizedRealmName = shim
-    env._wmWrathNormalizedShim = shim
+    env._wmLegacyNormalizedShim = shim
   end
 
   Widgets.InstallGetPointByName(env.UIParent)
@@ -200,6 +201,6 @@ function Widgets.Install(env)
   return true
 end
 
-ns.WrathCompatWidgets = Widgets
+ns.LegacyCompatWidgets = Widgets
 
 return Widgets

@@ -3,6 +3,7 @@ if type(ns) ~= "table" then
   ns = {}
 end
 
+local LegacyCompat = ns.LegacyCompat or require("WhisperMessenger.Core.LegacyCompat")
 local Timer = {}
 
 local timers = {}
@@ -52,7 +53,7 @@ function Timer.Create(env)
     if type(env.CreateFrame) ~= "function" then
       return nil
     end
-    driver = env.CreateFrame("Frame", "WhisperMessengerWrathTimer")
+    driver = env.CreateFrame("Frame", "WhisperMessengerLegacyTimer")
     if driver == nil then
       return nil
     end
@@ -129,26 +130,11 @@ function Timer.Create(env)
   }
 end
 
-local sharedScheduler
+local privateEnv
+local privateScheduler
 
-local function getScheduler(env)
-  if sharedScheduler == nil then
-    sharedScheduler = Timer.Create(env or _G)
-  end
-  return sharedScheduler
-end
-
-function Timer.IsWrath(env)
-  env = env or _G
-  local compat = ns.WrathCompat
-  if type(compat) == "table" and type(compat.IsWrath335) == "function" then
-    return compat.IsWrath335(env) == true
-  end
-  if env.WOW_PROJECT_ID ~= nil or type(env.GetBuildInfo) ~= "function" then
-    return false
-  end
-  local ok, _, _, _, tocVersion = pcall(env.GetBuildInfo)
-  return ok and type(tocVersion) == "number" and tocVersion <= 30300
+function Timer.UsesPrivateScheduler(env)
+  return privateEnv == (env or _G)
 end
 
 function Timer.Schedule(delay, callback, env)
@@ -156,14 +142,8 @@ function Timer.Schedule(delay, callback, env)
   if type(callback) ~= "function" then
     return false
   end
-  if Timer.IsWrath(env) then
-    if sharedScheduler == nil then
-      sharedScheduler = Timer.Create(env)
-    end
-    if sharedScheduler == nil then
-      return false
-    end
-    sharedScheduler.After(delay, callback)
+  if Timer.UsesPrivateScheduler(env) then
+    privateScheduler.After(delay, callback)
     return true
   end
 
@@ -177,7 +157,7 @@ function Timer.Schedule(delay, callback, env)
 end
 
 function Timer.AfterOn(clientTimer, delay, callback)
-  if Timer.IsWrath(_G) then
+  if Timer.UsesPrivateScheduler(_G) then
     return Timer.Schedule(delay, callback)
   end
   if type(clientTimer) == "table" and type(clientTimer.After) == "function" then
@@ -188,9 +168,8 @@ function Timer.AfterOn(clientTimer, delay, callback)
 end
 
 function Timer.TimerOn(clientTimer, delay, callback)
-  if Timer.IsWrath(_G) then
-    local scheduler = getScheduler()
-    return scheduler and scheduler.NewTimer(delay, callback)
+  if Timer.UsesPrivateScheduler(_G) then
+    return privateScheduler.NewTimer(delay, callback)
   end
   if type(clientTimer) == "table" and type(clientTimer.NewTimer) == "function" then
     return clientTimer.NewTimer(delay, callback)
@@ -199,9 +178,8 @@ function Timer.TimerOn(clientTimer, delay, callback)
 end
 
 function Timer.TickerOn(clientTimer, interval, callback, iterations)
-  if Timer.IsWrath(_G) then
-    local scheduler = getScheduler()
-    return scheduler and scheduler.NewTicker(interval, callback, iterations)
+  if Timer.UsesPrivateScheduler(_G) then
+    return privateScheduler.NewTicker(interval, callback, iterations)
   end
   if type(clientTimer) == "table" and type(clientTimer.NewTicker) == "function" then
     return clientTimer.NewTicker(interval, callback, iterations)
@@ -209,15 +187,16 @@ function Timer.TickerOn(clientTimer, interval, callback, iterations)
   return nil
 end
 
-function Timer.Install(env)
+function Timer.Install(env, usePrivate)
   env = env or _G
-  if type(env.C_Timer) == "table" and type(env.C_Timer.After) == "function" then
-    return false
+  local fallback = Timer.Create(env)
+  if usePrivate then
+    privateEnv = env
+    privateScheduler = fallback
   end
-  env.C_Timer = Timer.Create(env)
-  return true
+  return LegacyCompat.InstallMissing(env, "C_Timer", fallback)
 end
 
-ns.WrathCompatTimer = Timer
+ns.LegacyCompatTimer = Timer
 
 return Timer

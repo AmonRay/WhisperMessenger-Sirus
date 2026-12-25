@@ -3,7 +3,7 @@ if type(ns) ~= "table" then
   ns = {}
 end
 
-local WrathTimer = ns.WrathCompatTimer or require("WhisperMessenger.Core.WrathCompat.Timer")
+local LegacyTimer = ns.LegacyCompatTimer or require("WhisperMessenger.Core.LegacyCompat.Timer")
 
 local EscapeOrder = ns.MessengerWindowWindowScriptsFrameEscapeOrder or require("WhisperMessenger.UI.MessengerWindow.WindowScripts.Frame.EscapeOrder")
 local EscapeKey = ns.MessengerWindowWindowScriptsFrameEscapeKey or require("WhisperMessenger.UI.MessengerWindow.WindowScripts.Frame.EscapeKey")
@@ -50,7 +50,7 @@ function ScriptBindings.Bind(options)
     if alphaTicker ~= nil or type(timer) ~= "table" or type(timer.NewTicker) ~= "function" then
       return
     end
-    alphaTicker = WrathTimer.TickerOn(timer, options.frameTheme.WINDOW_ALPHA_UPDATE_INTERVAL, function()
+    alphaTicker = LegacyTimer.TickerOn(timer, options.frameTheme.WINDOW_ALPHA_UPDATE_INTERVAL, function()
       if not windowResize.isResizing() then
         options.refreshWindowAlpha()
       end

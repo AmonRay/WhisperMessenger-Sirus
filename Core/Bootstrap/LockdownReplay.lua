@@ -3,7 +3,7 @@ if type(ns) ~= "table" then
   ns = {}
 end
 
-local WrathTimer = ns.WrathCompatTimer or require("WhisperMessenger.Core.WrathCompat.Timer")
+local LegacyTimer = ns.LegacyCompatTimer or require("WhisperMessenger.Core.LegacyCompat.Timer")
 
 local EventBridge = ns.BootstrapEventBridge or require("WhisperMessenger.Core.Bootstrap.EventBridge")
 local BNetResolver = ns.BNetResolver or require("WhisperMessenger.Transport.BNetResolver")
@@ -252,7 +252,7 @@ function LockdownReplay.Kick(runtime)
   if state.ticker or type(timer) ~= "table" or type(timer.NewTicker) ~= "function" then
     return
   end
-  state.ticker = WrathTimer.TickerOn(timer, LockdownReplay.TICK_SECONDS, function()
+  state.ticker = LegacyTimer.TickerOn(timer, LockdownReplay.TICK_SECONDS, function()
     LockdownReplay.Tick(runtime)
   end)
 end

@@ -202,6 +202,7 @@ function Hyperlinks.EnableOn(frame, onLinkClick)
   LinkClicks.BindClick(frame, onLinkClick)
 end
 
+Hyperlinks.GetScriptIfSupported = LinkClicks.GetScriptIfSupported
 Hyperlinks.SetScriptIfSupported = setScriptIfSupported
 
 ns.UIHyperlinks = Hyperlinks

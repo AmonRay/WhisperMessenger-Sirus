@@ -3,12 +3,13 @@ if type(ns) ~= "table" then
   ns = {}
 end
 
+local LegacyCompat = ns.LegacyCompat or require("WhisperMessenger.Core.LegacyCompat")
 local ChatInfo = {}
 
-function ChatInfo.Create(env)
+function ChatInfo.Create(env, prefixes)
   local api = {}
 
-  -- 3.3.5a takes the language by its localized name ("всеобщий"); retail
+  -- Legacy chat takes the language by its localized name ("всеобщий"); retail
   -- number IDs mean nothing here, so only names pass through.
   function api.SendChatMessage(text, chatType, language, target)
     local send = env.SendChatMessage
@@ -26,13 +27,12 @@ function ChatInfo.Create(env)
     return send(prefix, text, channel, target)
   end
 
-  function api.RegisterAddonMessagePrefix(_prefix)
+  local function acceptPrefix()
     return true
   end
 
-  function api.IsAddonMessagePrefixRegistered(_prefix)
-    return true
-  end
+  api.RegisterAddonMessagePrefix = prefixes and prefixes.RegisterAddonMessagePrefix or acceptPrefix
+  api.IsAddonMessagePrefixRegistered = prefixes and prefixes.IsAddonMessagePrefixRegistered or acceptPrefix
 
   function api.InChatMessagingLockdown()
     return false
@@ -49,15 +49,11 @@ function ChatInfo.Create(env)
   return api
 end
 
-function ChatInfo.Install(env)
+function ChatInfo.Install(env, prefixes)
   env = env or _G
-  if type(env.C_ChatInfo) == "table" then
-    return false
-  end
-  env.C_ChatInfo = ChatInfo.Create(env)
-  return true
+  return LegacyCompat.InstallMissing(env, "C_ChatInfo", ChatInfo.Create(env, prefixes))
 end
 
-ns.WrathCompatChatInfo = ChatInfo
+ns.LegacyCompatChatInfo = ChatInfo
 
 return ChatInfo

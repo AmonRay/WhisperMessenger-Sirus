@@ -1,4 +1,4 @@
-local Social = require("WhisperMessenger.Core.WrathCompat.Social")
+local Social = require("WhisperMessenger.Core.LegacyCompat.Social")
 
 return function()
   local friends = {
@@ -40,4 +40,21 @@ return function()
   local calendar = env.C_DateAndTime.GetCurrentCalendarTime()
   assert(type(calendar) == "table", "expected server calendar time")
   assert(calendar.monthDay ~= nil and calendar.minute ~= nil, "expected calendar fields for the time format")
+
+  local native = function() end
+  local partial = {
+    C_FriendList = { AddFriend = native },
+    C_BattleNet = {},
+    C_GuildInfo = {},
+    C_AddOns = {},
+    C_DateAndTime = {},
+    GetAddOnInfo = native,
+  }
+  Social.Install(partial)
+  assert(partial.C_FriendList.AddFriend == native, "keep native methods")
+  assert(partial.C_FriendList.GetFriendInfo, "supply missing friend lookup")
+  assert(partial.C_BattleNet.SendWhisper, "supply missing Battle.net messaging")
+  assert(partial.C_GuildInfo.GuildRoster, "supply missing roster request")
+  assert(partial.C_AddOns.GetAddOnInfo == native, "use the global addon lookup")
+  assert(partial.C_DateAndTime.GetCurrentCalendarTime, "supply missing calendar")
 end

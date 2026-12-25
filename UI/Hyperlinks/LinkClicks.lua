@@ -12,8 +12,18 @@ local LinkClicks = {}
 
 local INLINE_LINK_TEMPLATE = "InlineHyperlinkFrameTemplate"
 
--- SetScript raises on a widget type the client has no such script for: on
--- 3.3.5a a plain frame, button or font string has no hyperlink scripts at all.
+-- A client may advertise the template yet reject GetScript on a plain frame.
+function LinkClicks.GetScriptIfSupported(widget, scriptName)
+  if widget == nil or type(widget.GetScript) ~= "function" then
+    return nil
+  end
+  local ok, handler = pcall(widget.GetScript, widget, scriptName)
+  if ok and type(handler) == "function" then
+    return handler
+  end
+  return nil
+end
+
 -- A link such a surface cannot report is not an error; it just stays inert.
 local function setScriptIfSupported(widget, scriptName, handler)
   if widget == nil or type(widget.SetScript) ~= "function" then
@@ -47,7 +57,7 @@ function LinkClicks.CreateLinkFrame(factory, frameType, name, parent, extraTempl
   local template, usedSecure = LinkClicks.LinkFrameTemplate(extraTemplate)
   local frame = factory.CreateFrame(frameType, name, parent, template)
   if frame._wmSecureLinks == nil then
-    frame._wmSecureLinks = usedSecure and frame.GetScript ~= nil and frame:GetScript("OnHyperlinkClick") ~= nil
+    frame._wmSecureLinks = usedSecure and LinkClicks.GetScriptIfSupported(frame, "OnHyperlinkClick") ~= nil
   end
   return frame
 end

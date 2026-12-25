@@ -64,6 +64,27 @@ local function run(body, withIsOwned)
 end
 
 return function()
+  -- test_row_tooltips_survive_unsupported_hyperlink_scripts
+  run(function(state)
+    local factory = FakeUI.NewFactory()
+    local pane = factory.CreateFrame("Frame", nil, nil)
+    local strip = require("WhisperMessenger.UI.ConversationPane.InfoStrip").Create(factory, pane, pane)
+    local create = factory.CreateFrame
+    factory.CreateFrame = function(...)
+      local frame = create(...)
+      local get = frame.GetScript
+      frame.GetScript = function(self, script)
+        assert(script ~= "OnHyperlinkEnter", "unsupported OnHyperlinkEnter")
+        return get(self, script)
+      end
+      return frame
+    end
+    strip.setLines({ ITEM_LINE }, { { "Matched" } })
+    local row = strip.rowFrames[1]
+    row.scripts.OnEnter(row)
+    assert(state.visible, "ordinary row tooltip should still work")
+  end)
+
   -- test_hovering_a_row_shows_its_tooltip_lines
   run(function(state)
     local _, row = newStrip({ "Craft Alert: Belt" }, { { "Matched: Belt", "Tailoring" } })

@@ -3,7 +3,7 @@ if type(ns) ~= "table" then
   ns = {}
 end
 
-local WrathTimer = ns.WrathCompatTimer or require("WhisperMessenger.Core.WrathCompat.Timer")
+local LegacyTimer = ns.LegacyCompatTimer or require("WhisperMessenger.Core.LegacyCompat.Timer")
 
 local Store = ns.ConversationStore or require("WhisperMessenger.Model.ConversationStore")
 local SeenLevel = ns.SeenLevel or require("WhisperMessenger.Model.SeenLevel")
@@ -72,7 +72,7 @@ end
 local function startTimer(seconds, callback)
   local timers = _G.C_Timer
   if timers and timers.NewTimer then
-    windowTimer = WrathTimer.TimerOn(timers, seconds, callback)
+    windowTimer = LegacyTimer.TimerOn(timers, seconds, callback)
   end
 end
 
@@ -125,7 +125,7 @@ function WhoLookup.OnWhoListUpdate()
   inFlight = false
   local timers = _G.C_Timer
   if timers and timers.After then
-    WrathTimer.AfterOn(timers, 0, cleanup)
+    LegacyTimer.AfterOn(timers, 0, cleanup)
   else
     cleanup()
   end

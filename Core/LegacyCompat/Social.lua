@@ -3,6 +3,7 @@ if type(ns) ~= "table" then
   ns = {}
 end
 
+local LegacyCompat = ns.LegacyCompat or require("WhisperMessenger.Core.LegacyCompat")
 local Social = {}
 
 local function number(value)
@@ -212,34 +213,27 @@ end
 
 function Social.Install(env)
   env = env or _G
-  if type(env.C_FriendList) ~= "table" then
-    env.C_FriendList = Social.CreateFriendList(env)
+  local install = LegacyCompat.InstallMissing
+  install(env, "C_FriendList", Social.CreateFriendList(env))
+  install(env, "C_BattleNet", Social.CreateBattleNet(env))
+  install(env, "C_GuildInfo", {
+    GuildRoster = function()
+      if type(env.GuildRoster) == "function" then
+        return env.GuildRoster()
+      end
+    end,
+  })
+  if type(env.GetAddOnInfo) == "function" then
+    install(env, "C_AddOns", { GetAddOnInfo = env.GetAddOnInfo })
   end
-  if type(env.C_BattleNet) ~= "table" then
-    env.C_BattleNet = Social.CreateBattleNet(env)
-  end
-  if type(env.C_GuildInfo) ~= "table" then
-    env.C_GuildInfo = {
-      GuildRoster = function()
-        if type(env.GuildRoster) == "function" then
-          return env.GuildRoster()
-        end
-      end,
-    }
-  end
-  if type(env.C_AddOns) ~= "table" and type(env.GetAddOnInfo) == "function" then
-    env.C_AddOns = { GetAddOnInfo = env.GetAddOnInfo }
-  end
-  if type(env.C_DateAndTime) ~= "table" then
-    env.C_DateAndTime = {
-      GetCurrentCalendarTime = function()
-        return calendarTime(env)
-      end,
-    }
-  end
+  install(env, "C_DateAndTime", {
+    GetCurrentCalendarTime = function()
+      return calendarTime(env)
+    end,
+  })
   return true
 end
 
-ns.WrathCompatSocial = Social
+ns.LegacyCompatSocial = Social
 
 return Social

@@ -3,7 +3,7 @@ if type(ns) ~= "table" then
   ns = {}
 end
 
-local WrathTimer = ns.WrathCompatTimer or require("WhisperMessenger.Core.WrathCompat.Timer")
+local LegacyTimer = ns.LegacyCompatTimer or require("WhisperMessenger.Core.LegacyCompat.Timer")
 
 local PanelBadge = ns.PanelBadge or require("WhisperMessenger.UI.Shared.PanelBadge")
 
@@ -177,7 +177,7 @@ function PanelRegistry.New(options)
       return
     end
     pending = true
-    WrathTimer.AfterOn(timer, 0, notifyUnread)
+    LegacyTimer.AfterOn(timer, 0, notifyUnread)
   end
 
   -- Runs on every icon refresh. The first call only records a baseline; after

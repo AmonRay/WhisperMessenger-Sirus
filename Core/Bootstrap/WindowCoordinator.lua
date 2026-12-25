@@ -3,7 +3,7 @@ if type(ns) ~= "table" then
   ns = {}
 end
 
-local WrathTimer = ns.WrathCompatTimer or require("WhisperMessenger.Core.WrathCompat.Timer")
+local LegacyTimer = ns.LegacyCompatTimer or require("WhisperMessenger.Core.LegacyCompat.Timer")
 
 local ContactEnricher = ns.ContactEnricher or require("WhisperMessenger.Model.ContactEnricher")
 local WhisperGateway = ns.WhisperGateway or require("WhisperMessenger.Transport.WhisperGateway")
@@ -123,7 +123,7 @@ function WindowCoordinator.Create(options)
     if statusTicker or cTimer == nil or type(cTimer.NewTicker) ~= "function" then
       return
     end
-    statusTicker = WrathTimer.TickerOn(cTimer, STATUS_REFRESH_INTERVAL, function()
+    statusTicker = LegacyTimer.TickerOn(cTimer, STATUS_REFRESH_INTERVAL, function()
       if not coordinator.isWindowVisible() then
         return
       end

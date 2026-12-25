@@ -3,7 +3,7 @@ if type(ns) ~= "table" then
   ns = {}
 end
 
-local WrathTimer = ns.WrathCompatTimer or require("WhisperMessenger.Core.WrathCompat.Timer")
+local LegacyTimer = ns.LegacyCompatTimer or require("WhisperMessenger.Core.LegacyCompat.Timer")
 
 -- Hides the own message preview after the player's chosen delay.
 -- options: getSeconds, isShown, onExpire.
@@ -48,7 +48,7 @@ function PreviewAutoDismiss.New(options)
       return
     end
     local scheduledGeneration = generation
-    timer = WrathTimer.TimerOn(cTimer, seconds, function()
+    timer = LegacyTimer.TimerOn(cTimer, seconds, function()
       if scheduledGeneration ~= generation then
         return
       end

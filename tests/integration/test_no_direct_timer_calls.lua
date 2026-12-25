@@ -1,5 +1,5 @@
 local SCANNED_CALLS = { ".After(", ".NewTicker(", ".NewTimer(" }
-local WRAPPER = "Core/WrathCompat/Timer.lua"
+local WRAPPER = "Core/LegacyCompat/Timer.lua"
 
 local function normalized(path)
   return (path:gsub("\\", "/"))
@@ -21,7 +21,7 @@ return function()
               local pattern = "%." .. string.sub(call, 2, -2):gsub("%%", "%%%%") .. "%("
               if string.find(line, pattern) then
                 file:close()
-                error(path .. ":" .. lineNumber .. " must schedule through Core/WrathCompat/Timer instead of calling the client timer directly", 0)
+                error(path .. ":" .. lineNumber .. " must schedule through Core/LegacyCompat/Timer instead of calling the client timer directly", 0)
               end
             end
           end

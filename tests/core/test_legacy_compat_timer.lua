@@ -1,4 +1,4 @@
-local Timer = require("WhisperMessenger.Core.WrathCompat.Timer")
+local Timer = require("WhisperMessenger.Core.LegacyCompat.Timer")
 
 return function()
   Timer.Reset()
@@ -47,6 +47,7 @@ return function()
       end,
     }
     local fired = 0
+    assert(require("WhisperMessenger.Core.WrathCompat").Install(wrathEnv), "activate the Wrath timer policy")
     assert(Timer.Schedule(0.5, function()
       fired = fired + 1
     end, wrathEnv) == true, "expected the delay to be scheduled")
@@ -115,13 +116,9 @@ return function()
         clientCalls = clientCalls + 1
       end,
     }
-    local saved = rawget(_G, "GetBuildInfo")
-    rawset(_G, "GetBuildInfo", function()
-      return "3.3.5", "12340", "Nov 8 2026", 30300
-    end)
+    Timer.Install(_G, true)
     assert(Timer.AfterOn(clientTimer, 0.1, function() end) == true, "expected the delay to be scheduled")
-    rawset(_G, "GetBuildInfo", saved)
-    assert(clientCalls == 0, "the client timer must not be used on 3.3.5a")
+    assert(clientCalls == 0, "private scheduling bypasses the client timer")
     Timer.Reset()
   end
 end

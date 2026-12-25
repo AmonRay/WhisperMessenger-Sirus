@@ -84,6 +84,7 @@ local CLASS_ID_TAGS = {
   [7] = "SHAMAN",
   [8] = "MAGE",
   [9] = "WARLOCK",
+  [10] = "MONK",
   [11] = "DRUID",
 }
 

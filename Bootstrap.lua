@@ -58,9 +58,9 @@ function Bootstrap.Initialize(factory, options)
   local WindowScale = loadModule("WhisperMessenger.UI.MessengerWindow.WindowScale", "MessengerWindowWindowScale")
 
   local uiFactory = factory or _G
-  local WrathCompatWidgets = ns.WrathCompatWidgets
-  if type(WrathCompatWidgets) == "table" and type(WrathCompatWidgets.WrapFactory) == "function" then
-    uiFactory = WrathCompatWidgets.WrapFactory(uiFactory)
+  local LegacyCompatWidgets = ns.LegacyCompatWidgets
+  if type(LegacyCompatWidgets) == "table" and type(LegacyCompatWidgets.WrapFactory) == "function" then
+    uiFactory = LegacyCompatWidgets.WrapFactory(uiFactory)
   end
   local localProfileId = RuntimeFactory.ResolveLocalProfileId(options)
   local database = options.accountState or Schema.NewAccountState()

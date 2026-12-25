@@ -3,7 +3,7 @@ if type(ns) ~= "table" then
   ns = {}
 end
 
-local WrathTimer = ns.WrathCompatTimer or require("WhisperMessenger.Core.WrathCompat.Timer")
+local LegacyTimer = ns.LegacyCompatTimer or require("WhisperMessenger.Core.LegacyCompat.Timer")
 
 local Protocol = ns.MessageReactionProtocol or require("WhisperMessenger.Model.MessageReactionProtocol")
 
@@ -193,7 +193,7 @@ local function scheduleCleanup(state, deadline)
   state.messageReactionCleanupDueAt = deadline
   local now = currentTime(state, deadline - TTL_SECONDS)
   local scheduling = true
-  WrathTimer.AfterOn(timer, math.max(0, deadline - now), function()
+  LegacyTimer.AfterOn(timer, math.max(0, deadline - now), function()
     if state.messageReactionCleanupDueAt ~= deadline then
       return
     end

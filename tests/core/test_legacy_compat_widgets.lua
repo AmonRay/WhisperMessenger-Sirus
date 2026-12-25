@@ -1,4 +1,4 @@
-local Widgets = require("WhisperMessenger.Core.WrathCompat.Widgets")
+local Widgets = require("WhisperMessenger.Core.LegacyCompat.Widgets")
 
 return function()
   local requestedTemplates = {}

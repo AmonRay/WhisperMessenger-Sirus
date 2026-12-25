@@ -114,7 +114,7 @@ local function createRowFrame(factory, strip, index)
     hovered = true
     showRowTooltip(self)
   end)
-  local enterLink = rowFrame:GetScript("OnHyperlinkEnter")
+  local enterLink = Hyperlinks.GetScriptIfSupported(rowFrame, "OnHyperlinkEnter")
   Hyperlinks.SetScriptIfSupported(rowFrame, "OnHyperlinkEnter", function(self, ...)
     self.linkHovered = true
     -- The item tooltip keeps the game's own width.

@@ -10,7 +10,7 @@ local Virtualization = ns.ConversationPaneTranscriptVirtualization or require("W
 local MessageReplies = ns.MessageReplies or require("WhisperMessenger.Model.MessageReplies")
 local TranscriptRows = ns.ConversationPaneTranscriptRows or require("WhisperMessenger.UI.ConversationPane.TranscriptRows")
 local RestrictedEmojis = ns.RestrictedEmojis or require("WhisperMessenger.Model.RestrictedEmojis")
-local WrathTimer = ns.WrathCompatTimer or require("WhisperMessenger.Core.WrathCompat.Timer")
+local LegacyTimer = ns.LegacyCompatTimer or require("WhisperMessenger.Core.LegacyCompat.Timer")
 local sizeValue = UIHelpers.sizeValue
 
 local TranscriptView = {}
@@ -137,12 +137,12 @@ local function schedulePendingRender(transcript)
       transcript._renderRetryPending = nil
       return
     end
-    WrathTimer.AfterOn(_G.C_Timer, 0, function()
+    LegacyTimer.AfterOn(_G.C_Timer, 0, function()
       attempt(remaining - 1)
     end)
   end
   transcript._renderRetryPending = true
-  WrathTimer.AfterOn(_G.C_Timer, 0, function()
+  LegacyTimer.AfterOn(_G.C_Timer, 0, function()
     attempt(PENDING_RENDER_ATTEMPTS)
   end)
 end
@@ -156,7 +156,7 @@ local function scheduleViewportRefresh(transcript)
     return
   end
   transcript._viewportRefreshPending = true
-  WrathTimer.AfterOn(_G.C_Timer, 0, function()
+  LegacyTimer.AfterOn(_G.C_Timer, 0, function()
     transcript._viewportRefreshPending = nil
     TranscriptView.RefreshViewport(transcript)
   end)

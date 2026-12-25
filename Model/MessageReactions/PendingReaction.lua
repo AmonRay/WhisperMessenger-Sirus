@@ -3,7 +3,7 @@ if type(ns) ~= "table" then
   ns = {}
 end
 
-local WrathTimer = ns.WrathCompatTimer or require("WhisperMessenger.Core.WrathCompat.Timer")
+local LegacyTimer = ns.LegacyCompatTimer or require("WhisperMessenger.Core.LegacyCompat.Timer")
 
 local Protocol = ns.MessageReactionProtocol or require("WhisperMessenger.Model.MessageReactionProtocol")
 
@@ -54,7 +54,7 @@ function PendingReaction.BeginPending(message, token, operation, key, actorName,
     return
   end
   local scheduling = true
-  WrathTimer.AfterOn(timer, TTL_SECONDS, function()
+  LegacyTimer.AfterOn(timer, TTL_SECONDS, function()
     if not scheduling and PendingReaction.ClearPending(message, token) and type(onTimeout) == "function" then
       onTimeout()
     end

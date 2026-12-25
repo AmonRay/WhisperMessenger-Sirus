@@ -9,7 +9,7 @@ local function L(key)
 end
 local QueuedSends = ns.BootstrapQueuedSends or require("WhisperMessenger.Core.Bootstrap.QueuedSends")
 local RestrictedActions = ns.BootstrapRestrictedActions or require("WhisperMessenger.Core.Bootstrap.RestrictedActions")
-local WrathTimer = ns.WrathCompatTimer or require("WhisperMessenger.Core.WrathCompat.Timer")
+local LegacyTimer = ns.LegacyCompatTimer or require("WhisperMessenger.Core.LegacyCompat.Timer")
 local Common = {}
 
 Common.COMPETITIVE_NOTICE = "Messages are paused in competitive content and will resume when you leave."
@@ -21,8 +21,8 @@ function Common.refreshRuntimeWindow(Bootstrap)
 end
 
 function Common.scheduleAfter(delay, callback)
-  if type(WrathTimer) == "table" and type(WrathTimer.Schedule) == "function" then
-    return WrathTimer.Schedule(delay, callback) == true
+  if type(LegacyTimer) == "table" and type(LegacyTimer.Schedule) == "function" then
+    return LegacyTimer.Schedule(delay, callback) == true
   end
 
   return false

@@ -3,7 +3,7 @@ if type(ns) ~= "table" then
   ns = {}
 end
 
-local WrathTimer = ns.WrathCompatTimer or require("WhisperMessenger.Core.WrathCompat.Timer")
+local LegacyTimer = ns.LegacyCompatTimer or require("WhisperMessenger.Core.LegacyCompat.Timer")
 
 local PerfCounters = ns.PerfCounters or require("WhisperMessenger.Util.PerfCounters")
 
@@ -41,7 +41,7 @@ function IncomingRefresh.Debounce(cTimer, delay, isWindowVisible, onFlush)
     end
     armed = true
     if cTimer and type(cTimer.After) == "function" then
-      WrathTimer.AfterOn(cTimer, delay, flush)
+      LegacyTimer.AfterOn(cTimer, delay, flush)
     else
       flush()
     end
@@ -106,7 +106,7 @@ function IncomingRefresh.NextFrame(options)
       return
     end
     armed = true
-    WrathTimer.AfterOn(cTimer, 0, flush)
+    LegacyTimer.AfterOn(cTimer, 0, flush)
   end
 end
 

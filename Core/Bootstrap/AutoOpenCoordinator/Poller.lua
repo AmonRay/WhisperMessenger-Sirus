@@ -3,7 +3,7 @@ if type(ns) ~= "table" then
   ns = {}
 end
 
-local WrathTimer = ns.WrathCompatTimer or require("WhisperMessenger.Core.WrathCompat.Timer")
+local LegacyTimer = ns.LegacyCompatTimer or require("WhisperMessenger.Core.LegacyCompat.Timer")
 
 
 -- stylua: ignore start
@@ -188,7 +188,7 @@ function Poller.Install(runtime, hooks, deps)
       return
     end
 
-    WrathTimer.AfterOn(timer, 0, function()
+    LegacyTimer.AfterOn(timer, 0, function()
       -- This callback may run after restricted content begins. Bail before
       -- finding the focused edit box, which reads Blizzard edit-box state.
       if deps.isSuspended() then

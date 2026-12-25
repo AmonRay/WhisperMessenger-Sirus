@@ -15,6 +15,7 @@ local function fakeTexture()
 end
 
 return function()
+  assert(Textures.NormalizeClassTag(10) == "MONK", "class 10 is a monk")
   local savedWrath = FlavorCompat.isWrath335
 
   FlavorCompat.isWrath335 = false

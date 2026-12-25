@@ -91,6 +91,21 @@ return function()
     eq(frame._wmSecureLinks, false, "frame that lost the template secure flag")
   end)
 
+  -- test_advertised_template_without_click_script_support_falls_back
+  withTemplate(true, function()
+    local factory = {
+      CreateFrame = function()
+        return {
+          GetScript = function()
+            error("unsupported OnHyperlinkClick")
+          end,
+        }
+      end,
+    }
+    local frame = LinkClicks.CreateLinkFrame(factory, "Frame", nil, nil)
+    eq(frame._wmSecureLinks, false, "unsupported click script")
+  end)
+
   -- test_reused_frame_keeps_its_secure_flag_after_our_click_script
   -- A pooled frame that lost the template gets our own click script from
   -- BindClick; handed out again, that script must not make it look secure.

@@ -1,5 +1,5 @@
 local OnlineWatch = require("WhisperMessenger.Model.OnlineWatch")
-local Social = require("WhisperMessenger.Core.WrathCompat.Social")
+local Social = require("WhisperMessenger.Core.LegacyCompat.Social")
 
 -- 3.3.5a has no C_FriendList: the friends list is the global GetFriendInfo.
 -- The compat adapter has to turn that into the same shape the addon reads, or

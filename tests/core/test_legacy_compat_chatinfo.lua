@@ -1,4 +1,4 @@
-local ChatInfo = require("WhisperMessenger.Core.WrathCompat.ChatInfo")
+local ChatInfo = require("WhisperMessenger.Core.LegacyCompat.ChatInfo")
 
 return function()
   local sent = {}

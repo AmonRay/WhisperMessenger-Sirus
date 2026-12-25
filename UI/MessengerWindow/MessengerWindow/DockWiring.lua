@@ -3,7 +3,7 @@ if type(ns) ~= "table" then
   ns = {}
 end
 
-local WrathTimer = ns.WrathCompatTimer or require("WhisperMessenger.Core.WrathCompat.Timer")
+local LegacyTimer = ns.LegacyCompatTimer or require("WhisperMessenger.Core.LegacyCompat.Timer")
 
 local Theme = ns.Theme or require("WhisperMessenger.UI.Theme")
 local CompactDock = ns.MessengerWindowCompactDock or require("WhisperMessenger.UI.MessengerWindow.MessengerWindow.CompactDock")
@@ -102,7 +102,7 @@ function DockWiring.Attach(window, parts)
     end
     local timer = _G.C_Timer
     if type(timer) == "table" and type(timer.After) == "function" then
-      WrathTimer.AfterOn(timer, 0, function()
+      LegacyTimer.AfterOn(timer, 0, function()
         CompactDock.ClampToSpot(window, flow.spot())
       end)
     end

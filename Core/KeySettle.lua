@@ -3,7 +3,7 @@ if type(ns) ~= "table" then
   ns = {}
 end
 
-local WrathTimer = ns.WrathCompatTimer or require("WhisperMessenger.Core.WrathCompat.Timer")
+local LegacyTimer = ns.LegacyCompatTimer or require("WhisperMessenger.Core.LegacyCompat.Timer")
 
 local KeySettle = {}
 
@@ -19,8 +19,8 @@ function KeySettle.Schedule(fn)
     fn()
     return
   end
-  WrathTimer.AfterOn(timer, 0, function()
-    WrathTimer.AfterOn(timer, KeySettle.SETTLE_SECONDS, fn)
+  LegacyTimer.AfterOn(timer, 0, function()
+    LegacyTimer.AfterOn(timer, KeySettle.SETTLE_SECONDS, fn)
   end)
 end
 

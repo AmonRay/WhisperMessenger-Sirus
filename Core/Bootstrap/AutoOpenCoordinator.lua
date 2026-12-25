@@ -3,7 +3,7 @@ if type(ns) ~= "table" then
   ns = {}
 end
 
-local WrathTimer = ns.WrathCompatTimer or require("WhisperMessenger.Core.WrathCompat.Timer")
+local LegacyTimer = ns.LegacyCompatTimer or require("WhisperMessenger.Core.LegacyCompat.Timer")
 
 
 -- stylua: ignore start
@@ -33,7 +33,7 @@ local function focusComposer(runtime)
   -- layout settles makes the reply flow land on the input consistently.
   local timer = _G.C_Timer
   if type(timer) == "table" and type(timer.After) == "function" then
-    WrathTimer.AfterOn(timer, 0, function()
+    LegacyTimer.AfterOn(timer, 0, function()
       if input and input.SetFocus then
         input:SetFocus()
       end
@@ -161,7 +161,7 @@ function AutoOpenCoordinator.Attach(options)
       return
     end
 
-    WrathTimer.AfterOn(timer, 0, function()
+    LegacyTimer.AfterOn(timer, 0, function()
       controller.installPoller()
     end)
   end

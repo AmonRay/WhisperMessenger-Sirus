@@ -3,7 +3,7 @@ if type(ns) ~= "table" then
   ns = {}
 end
 
-local WrathTimer = ns.WrathCompatTimer or require("WhisperMessenger.Core.WrathCompat.Timer")
+local LegacyTimer = ns.LegacyCompatTimer or require("WhisperMessenger.Core.LegacyCompat.Timer")
 
 
 -- stylua: ignore start
@@ -124,7 +124,7 @@ function DirectHooks.Install(runtime, hooks, deps)
       -- callback can taint them, causing WoW to fail on subsequent calls.
       local timer = _G.C_Timer
       if type(timer) == "table" and type(timer.After) == "function" then
-        WrathTimer.AfterOn(timer, 0, function()
+        LegacyTimer.AfterOn(timer, 0, function()
           -- Re-check at fire time: ENCOUNTER_START may have activated between
           -- schedule and dispatch. Any edit-box cleanup now runs inside
           -- lockdown and taints Blizzard's secure reply path.

@@ -36,13 +36,13 @@ local function isFrameShown(frame)
   return true
 end
 
-local WrathTimer = ns.WrathCompatTimer or require("WhisperMessenger.Core.WrathCompat.Timer")
+local LegacyTimer = ns.LegacyCompatTimer or require("WhisperMessenger.Core.LegacyCompat.Timer")
 
 local function scheduleManualCopyRefocus(dialog, text, delaySeconds)
-  if type(WrathTimer) ~= "table" or type(WrathTimer.Schedule) ~= "function" then
+  if type(LegacyTimer) ~= "table" or type(LegacyTimer.Schedule) ~= "function" then
     return false
   end
-  return WrathTimer.Schedule(delaySeconds, function()
+  return LegacyTimer.Schedule(delaySeconds, function()
     if isFrameShown(dialog) then
       Resolvers.primePopupEditBox(dialog, text, MANUAL_COPY_DIALOG_NAME)
     end

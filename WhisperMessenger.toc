@@ -1,4 +1,4 @@
-## Interface: 30300
+## Interface: 50400
 ## Title: Whisper Messenger
 ## Notes: Never lose a whisper again. Every whisper in one messenger window with history, online status and unread badges.
 ## Author: F0rty_tw0, Рэйнбоу, accidev
@@ -16,11 +16,13 @@
 
 Core\FlavorCompat.lua
 Core\Loader.lua
-Core\WrathCompat\Timer.lua
-Core\WrathCompat\ChatInfo.lua
-Core\WrathCompat\Social.lua
-Core\WrathCompat\Widgets.lua
+Core\LegacyCompat.lua
+Core\LegacyCompat\Timer.lua
+Core\LegacyCompat\ChatInfo.lua
+Core\LegacyCompat\Social.lua
+Core\LegacyCompat\Widgets.lua
 Core\WrathCompat.lua
+Core\MoPCompat.lua
 Core\KeySettle.lua
 Core\Bindings.lua
 Core\Constants.lua
