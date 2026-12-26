@@ -4,6 +4,7 @@ All releases: **2.2.x (current)**
 
 ## [Unreleased]
 
+- Fixed: Looking up a player on Reborn now finds the right character and updates their level, class, race, zone and guild in the messenger.
 - Fixed: Reborn now keeps conversations, drafts and blocked players separate from realms on the older Sirus client.
 - Fixed: The Classic and Retail window styles now use the frames and controls available on Reborn.
 - Fixed: Choosing Whisper on Sirus Reborn now keeps your draft and leaves the cursor in the messenger.

@@ -3,6 +3,7 @@ if type(ns) ~= "table" then
   ns = {}
 end
 
+local FlavorCompat = ns.FlavorCompat or require("WhisperMessenger.Core.FlavorCompat")
 local LegacyTimer = ns.LegacyCompatTimer or require("WhisperMessenger.Core.LegacyCompat.Timer")
 
 local Store = ns.ConversationStore or require("WhisperMessenger.Model.ConversationStore")
@@ -154,6 +155,11 @@ function WhoLookup.Init(rt)
   if hooked or type(_G.hooksecurefunc) ~= "function" then
     return
   end
+  if FlavorCompat.UsesLegacyChat() and type(_G.SendWho) == "function" then
+    _G.hooksecurefunc("SendWho", onSendWho)
+    hooked = true
+    return
+  end
   local api = _G.C_FriendList
   if type(api) ~= "table" or type(api.SendWho) ~= "function" then
     return
@@ -185,12 +191,19 @@ local function lookupName(rt, conversationKey)
   return name, conversation
 end
 
+local function whoFilter(shortName)
+  if FlavorCompat.isMoP548 then
+    return "x-" .. shortName
+  end
+  return 'n-"' .. shortName .. '"'
+end
+
 local function sendQuery(shortName)
   previousWhoToUi = false -- kept if Claim throws
   previousWhoToUi = WhoPanels.Claim()
   WhoLookup.OpenWindow()
   sendingOurs = true
-  _G.C_FriendList.SendWho('n-"' .. shortName .. '"')
+  _G.C_FriendList.SendWho(whoFilter(shortName))
 end
 
 local function ask(rt, name, conversation)
@@ -254,7 +267,7 @@ function WhoLookup.SendVisible(name)
     return false
   end
   local shortName = string.match(name, "^[^-]+") or name
-  local ok = pcall(_G.C_FriendList.SendWho, 'n-"' .. shortName .. '"')
+  local ok = pcall(_G.C_FriendList.SendWho, whoFilter(shortName))
 
   return ok
 end

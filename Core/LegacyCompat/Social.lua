@@ -4,6 +4,7 @@ if type(ns) ~= "table" then
 end
 
 local LegacyCompat = ns.LegacyCompat or require("WhisperMessenger.Core.LegacyCompat")
+local FlavorCompat = ns.FlavorCompat or require("WhisperMessenger.Core.FlavorCompat")
 local Social = {}
 
 local function number(value)
@@ -86,6 +87,36 @@ function Social.CreateFriendList(env)
     if type(env.SendWho) == "function" then
       return env.SendWho(filter)
     end
+  end
+
+  function api.GetNumWhoResults()
+    if type(env.GetNumWhoResults) == "function" then
+      return env.GetNumWhoResults() or 0
+    end
+    return 0
+  end
+
+  function api.GetWhoInfo(index)
+    if type(env.GetWhoInfo) ~= "function" then
+      return nil
+    end
+    local name, guild, level, race, class, area, filename, gender = env.GetWhoInfo(index)
+    if not name then
+      return nil
+    end
+    if FlavorCompat.isMoP548 and type(race) == "string" then
+      race = string.gsub(race, "%s+%b()$", "")
+    end
+    return {
+      fullName = name,
+      fullGuildName = guild,
+      level = level,
+      raceStr = race,
+      classStr = class,
+      area = area,
+      filename = filename,
+      gender = gender,
+    }
   end
 
   function api.SetWhoToUi(enabled)
