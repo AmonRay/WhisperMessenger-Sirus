@@ -9,14 +9,32 @@ local Helpers = ns.PersistenceHelpers or require("WhisperMessenger.Persistence.H
 local ConversationMerge = ns.ConversationMerge or require("WhisperMessenger.Model.ConversationMerge")
 local ChannelMessageKey = ns.ChannelMessageKey or require("WhisperMessenger.Model.ChannelMessageKey")
 
+local FlavorCompat = ns.FlavorCompat or require("WhisperMessenger.Core.FlavorCompat")
+
 local SavedState = {}
 SavedState.RealmKey = ChannelMessageKey.RealmKey
 
 local SERVER_KEYS = { [57] = "sirusx5", [22] = "neverestx3", [42] = "soulseekerx1", [9] = "scourgex2", [33] = "algalonx4", [5] = "legacyx10" }
 
+local function serverId()
+  if type(_G.GetServerID) == "function" then
+    local ok, value = pcall(_G.GetServerID)
+    local id = ok and tonumber(value)
+    if id and id > 0 then
+      return id
+    end
+  end
+end
+
 function SavedState.CurrentRealm(options)
   local getName = options.getRealmName or _G.GetRealmName
   local name = getName and getName()
+  if FlavorCompat.isMoP548 then
+    -- Reborn reuses Wrath server IDs. Never route a Reborn login into SERVER_KEYS.
+    name = type(name) == "string" and name ~= "" and name or "unknown"
+    local id = serverId() or SavedState.RealmKey(name) or string.lower(name)
+    return "reborn-" .. id, name
+  end
   local key = SavedState.RealmKey(name)
   if not key then
     local normal = options.getNormalizedRealmName or _G.GetNormalizedRealmName
@@ -26,10 +44,9 @@ function SavedState.CurrentRealm(options)
       name = fallback
     end
   end
-  if not key and type(_G["GetServerID"]) == "function" then
-    local ok, value = pcall(_G["GetServerID"])
-    local id = ok and tonumber(value)
-    if id and id > 0 then
+  if not key then
+    local id = serverId()
+    if id then
       key = SERVER_KEYS[id] or ("server" .. id)
       name = key
     end

@@ -32,7 +32,7 @@ function LegacyCompat.Install(env, options)
   timer.Install(env, options.privateTimer)
   chat.Install(env, options.prefixes)
   social.Install(env)
-  widgets.Install(env)
+  widgets.Install(env, options)
 end
 
 ns.LegacyCompat = LegacyCompat

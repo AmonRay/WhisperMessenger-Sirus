@@ -68,6 +68,15 @@ return function(version, build, toc, configureFactory)
     pendingHydration = {},
     schemaVersion = 1,
   }
+  if version == "5.4.8" then
+    rawset(_G, "GetServerID", function()
+      return 42
+    end)
+    local db = _G.WhisperMessengerDB
+    db.realms = { ["reborn-42"] = { conversations = db.conversations, ignored = {} } }
+    db.conversations = nil
+    db.filters = { rules = {}, seededPresets = {} }
+  end
   _G.WhisperMessengerCharacterDB = {
     window = { anchorPoint = "CENTER", relativePoint = "CENTER", x = 0, y = 0, width = 920, height = 580 },
     icon = { anchorPoint = "CENTER", relativePoint = "CENTER", x = 0, y = 0 },

@@ -126,8 +126,8 @@ end
 
 -- True when the client knows the named XML template. A missing C_XMLUtil or a
 -- lookup error counts as missing, so callers fall back on older flavors.
-function FlavorCompat.HasTemplate(name)
-  local xmlUtil = _G["C_XMLUtil"]
+function FlavorCompat.HasTemplate(name, env)
+  local xmlUtil = (env or _G)["C_XMLUtil"]
   if type(xmlUtil) ~= "table" or type(xmlUtil.GetTemplateInfo) ~= "function" then
     return false
   end

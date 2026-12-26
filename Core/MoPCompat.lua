@@ -20,6 +20,17 @@ function MoPCompat.Install(env)
 
   -- Reborn supports prefix registration and can supply part of C_Timer.
   LegacyCompat.Install(env, {
+    hasTemplate = function(name)
+      return FlavorCompat.HasTemplate(name, env)
+    end,
+    playerRealm = function()
+      if type(env.UnitFullName) == "function" then
+        local ok, _, realm = pcall(env.UnitFullName, "player")
+        if ok and type(realm) == "string" and realm ~= "" then
+          return realm
+        end
+      end
+    end,
     prefixes = {
       RegisterAddonMessagePrefix = env.RegisterAddonMessagePrefix,
       IsAddonMessagePrefixRegistered = env.IsAddonMessagePrefixRegistered,

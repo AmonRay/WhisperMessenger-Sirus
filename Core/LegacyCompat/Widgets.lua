@@ -6,6 +6,7 @@ end
 local Widgets = {}
 
 local nativeCreateFrame
+local hasTemplate
 
 local UNSUPPORTED_TEMPLATES = {
   BackdropTemplate = true,
@@ -42,7 +43,7 @@ local function stripTemplates(template)
   local kept = {}
   for part in string.gmatch(template, "[^,]+") do
     local name = string.gsub(part, "^%s*(.-)%s*$", "%1")
-    if name ~= "" and not UNSUPPORTED_TEMPLATES[name] then
+    if name ~= "" and (not UNSUPPORTED_TEMPLATES[name] or (hasTemplate and hasTemplate(name))) then
       kept[#kept + 1] = name
     end
   end
@@ -65,7 +66,7 @@ end
 
 local function normalizedRealm(env)
   local getNormalized = env.GetNormalizedRealmName
-  if type(getNormalized) == "function" and env._wmLegacyNormalizedShim ~= getNormalized then
+  if type(getNormalized) == "function" then
     local ok, realm = pcall(getNormalized)
     if ok and type(realm) == "string" and realm ~= "" then
       return realm
@@ -165,8 +166,9 @@ function Widgets.WrapFactory(env)
   return setmetatable(proxy, { __index = env })
 end
 
-function Widgets.Install(env)
+function Widgets.Install(env, options)
   env = env or _G
+  hasTemplate = options and options.hasTemplate
 
   if type(env.CreateColor) ~= "function" then
     env.CreateColor = Widgets.CreateColor
@@ -189,11 +191,10 @@ function Widgets.Install(env)
   end
 
   if type(env.GetNormalizedRealmName) ~= "function" then
-    local shim = function()
-      return realmWithoutSeparators(env)
+    local playerRealm = options and options.playerRealm
+    env.GetNormalizedRealmName = function()
+      return (playerRealm and playerRealm()) or realmWithoutSeparators(env)
     end
-    env.GetNormalizedRealmName = shim
-    env._wmLegacyNormalizedShim = shim
   end
 
   Widgets.InstallGetPointByName(env.UIParent)
