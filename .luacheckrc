@@ -17,6 +17,7 @@ exclude_files = {
 ignore = {
   "11./BINDING_.*", -- keybinding globals are expected
   "11./SLASH_.*", -- slash command globals are expected
+  "212/^_", -- intentionally unused callback arguments follow the project convention
   "212/self", -- unused 'self' in method definitions
   "212/event", -- unused 'event' in OnEvent handlers
   "212/elapsed", -- unused 'elapsed' in OnUpdate handlers
@@ -138,6 +139,10 @@ read_globals = {
   "GetPlayerInfoByGUID",
   "GetNormalizedRealmName",
   "GetServerID",
+  "GetWhoInfo",
+  "GetNumWhoResults",
+  "SendWho",
+  "ChatEdit_FocusActiveWindow",
   "GetRealmName",
   "GetCurrentRegion",
   "GetUnitSpeed",

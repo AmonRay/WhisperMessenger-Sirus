@@ -47,6 +47,11 @@ FlavorCompat.isForever = type(tocVersion) == "number" and tocVersion >= FOREVER_
 FlavorCompat.isMoP548 = isMoP(clientVersion, tocVersion)
 FlavorCompat.isWrath335 = isWrath(projectId, clientVersion, tocVersion)
 
+-- Both legacy chat boxes apply a queued whisper on the next frame.
+function FlavorCompat.UsesLegacyChat()
+  return FlavorCompat.isWrath335 or FlavorCompat.isMoP548
+end
+
 -- 3.3.5a (Sirus): changing an override binding fires UPDATE_BINDINGS before
 -- the call returns, so other addons' handlers for it run inside this addon's
 -- call. Action-bar addons (ElvUI) rebind their secure bars there; the client

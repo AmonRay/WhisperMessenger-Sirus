@@ -4,6 +4,8 @@ All releases: **2.2.x (current)**
 
 ## [Unreleased]
 
+- Fixed: Choosing Whisper on Sirus Reborn now keeps your draft and leaves the cursor in the messenger.
+
 - Whisper Messenger now supports Sirus Reborn 5.4.8.
 - Fixed: On Sirus Reborn, links in message previews or contact notes could prevent the messenger from opening.
 
