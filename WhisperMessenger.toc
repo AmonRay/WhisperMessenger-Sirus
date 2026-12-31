@@ -1,16 +1,16 @@
 ## Interface: 50400
 ## Title: Whisper Messenger
-## Notes: Never lose a whisper again. Every whisper in one messenger window with history, online status and unread badges.
+## Notes: Sirus Reborn 5.4.8 (pre-release). Never lose a whisper again. Every whisper in one messenger window with history, online status and unread badges.
 ## Author: F0rty_tw0, Рэйнбоу, accidev
 ## Category: Chat
 ## IconTexture: Interface\AddOns\WhisperMessenger\Media\icon.tga
-## Version: v2.2.2
+## Version: v2.2.3
 ## X-InnK: 1
 ## X-InnK-Name: WhisperMessenger
 ## SavedVariables: WhisperMessengerDB
 ## SavedVariablesPerCharacter: WhisperMessengerCharacterDB
 ## X-Sirus-Category: 1
-## X-Build: 2026-12-15.1
+## X-Build: 2026-12-31.1
 ## OptionalDeps: EllesmereUI
 ## X-Curse-Project-ID: 1494311
 ## X-Wago-ID: jK8gze6y

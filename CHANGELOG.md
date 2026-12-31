@@ -4,13 +4,15 @@ All releases: **2.2.x (current)**
 
 ## [Unreleased]
 
-- Fixed: Looking up a player on Reborn now finds the right character and updates their level, class, race, zone and guild in the messenger.
-- Fixed: Reborn now keeps conversations, drafts and blocked players separate from realms on the older Sirus client.
-- Fixed: The Classic and Retail window styles now use the frames and controls available on Reborn.
-- Fixed: Choosing Whisper on Sirus Reborn now keeps your draft and leaves the cursor in the messenger.
+## [2.2.3] - 2026-12-31
 
-- Whisper Messenger now supports Sirus Reborn 5.4.8.
-- Fixed: On Sirus Reborn, links in message previews or contact notes could prevent the messenger from opening.
+- Whisper Messenger is available for Sirus Reborn 5.4.8 as a pre-release. Press Ctrl+O to open it.
+- Fixed: Reborn keeps conversations, drafts, unread counts and blocked players separate from the older Sirus realms.
+- Fixed: Player lookups now match the full name and update the character’s level, class, race, zone and guild.
+- Fixed: Links in message previews and contact notes could prevent the messenger from opening.
+- Fixed: Classic and Retail window styles now use the controls available on Reborn, including the window title and icon.
+- Fixed: Choosing Whisper keeps your draft and leaves the cursor in the message box.
+- Fixed: The messenger recognizes whisper commands in the game’s language.
 
 ## [2.2.1] - 2026-12-15
 

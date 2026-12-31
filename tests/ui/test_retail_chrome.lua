@@ -29,6 +29,19 @@ local function factoryWithHelpers(calls)
   })
 end
 
+local function buildWithDirectRegions()
+  return build(RetailHud.Factory(FakeUI, {
+    decorate = function(frame, template)
+      if template == "ButtonFrameTemplate" then
+        frame.TitleText = frame:CreateFontString(nil, "OVERLAY")
+        frame.portrait = frame.PortraitContainer.portrait
+        frame.TitleContainer = nil
+        frame.PortraitContainer = nil
+      end
+    end,
+  }))
+end
+
 local function withTooltip(fn)
   local saved = _G.GameTooltip
   local state = {}
@@ -70,6 +83,18 @@ return function()
     build(factoryWithHelpers(calls))
     assert(calls.title == Theme.MODERN_TITLE, "retail: SetTitle gets the addon name, got " .. tostring(calls.title))
     assert(calls.portrait == ADDON_ICON, "retail: SetPortraitToAsset gets the addon icon, got " .. tostring(calls.portrait))
+  end)
+
+  -- test_retail_title_uses_direct_region_on_legacy_templates
+  RetailHud.With(function()
+    local chrome = buildWithDirectRegions()
+    assert(chrome.title == chrome.frame.TitleText and chrome.title.text == Theme.MODERN_TITLE, "missing direct title")
+  end)
+
+  -- test_retail_portrait_uses_direct_region_on_legacy_templates
+  RetailHud.With(function()
+    local chrome = buildWithDirectRegions()
+    assert(chrome.frame.portrait.texturePath == ADDON_ICON, "missing direct portrait")
   end)
 
   -- test_retail_portrait_falls_back_to_the_portrait_texture

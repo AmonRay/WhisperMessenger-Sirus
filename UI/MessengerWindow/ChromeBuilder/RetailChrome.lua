@@ -11,23 +11,21 @@ local RetailChrome = {}
 
 -- Only the template's child keys are certain on the live client; its mixin
 -- helpers are used when present and skipped otherwise.
-local function setTitle(frame, text)
+local function setTitle(frame, titleText, text)
   if type(frame.SetTitle) == "function" then
     frame:SetTitle(text)
     return
   end
-  local titleText = frame.TitleContainer and frame.TitleContainer.TitleText
   if titleText and titleText.SetText then
     titleText:SetText(text)
   end
 end
 
-local function setPortrait(frame, texturePath)
+local function setPortrait(frame, portrait, texturePath)
   if type(frame.SetPortraitToAsset) == "function" then
     frame:SetPortraitToAsset(texturePath)
     return
   end
-  local portrait = frame.PortraitContainer and frame.PortraitContainer.portrait
   if portrait and portrait.SetTexture then
     portrait:SetTexture(texturePath)
   end
@@ -60,8 +58,10 @@ function RetailChrome.Build(factory, frame, options, theme)
   options = options or {}
   theme = theme or Theme
 
-  setTitle(frame, options.title or theme.MODERN_TITLE)
-  setPortrait(frame, theme.TEXTURES.addon_icon)
+  local titleText = (frame.TitleContainer and frame.TitleContainer.TitleText) or frame.TitleText
+  setTitle(frame, titleText, options.title or theme.MODERN_TITLE)
+  local portrait = (frame.PortraitContainer and frame.PortraitContainer.portrait) or frame.portrait
+  setPortrait(frame, portrait, theme.TEXTURES.addon_icon)
   hideButtonBar(frame)
   BlizzardChrome.AttachCloseTooltip(frame.CloseButton)
 
@@ -74,10 +74,10 @@ function RetailChrome.Build(factory, frame, options, theme)
 
   return {
     background = frame.Bg,
-    title = frame.TitleContainer and frame.TitleContainer.TitleText,
+    title = titleText,
     closeButton = frame.CloseButton,
     applyChromePaint = applyChromePaint,
-    iconSlot = frame.PortraitContainer and (frame.PortraitContainer.portrait or frame.PortraitContainer),
+    iconSlot = portrait or frame.PortraitContainer,
   }
 end
 
