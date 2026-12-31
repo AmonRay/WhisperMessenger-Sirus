@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build a drop-in release archive for the Sirus (3.3.5a) backport.
+# Build a drop-in release archive for the Sirus Reborn client.
 #
 #   bash scripts/package-sirus.sh [version]
 #
@@ -63,6 +63,9 @@ if [ -f .pkgmeta ]; then
     rm -f "$STAGE/$ADDON/$rel"
   done < <(tr -d '\r' < .pkgmeta | sed -n 's/^[[:space:]]*-[[:space:]]*\(.*\/init\.lua\)[[:space:]]*$/\1/p')
 fi
+
+# Reborn uses the TGA textures. Keep PNG sources in the repository only.
+find "$STAGE/$ADDON/Media" -type f -iname '*.png' -delete
 
 # Editor / OS junk.
 find "$STAGE/$ADDON" \( -name '.DS_Store' -o -name 'Thumbs.db' -o -name '*.bak' -o -name '*.orig' \) -type f -delete
