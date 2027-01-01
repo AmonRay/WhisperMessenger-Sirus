@@ -4,6 +4,12 @@ All releases: **2.2.x (current)**
 
 ## [Unreleased]
 
+## [2.2.4] - 2027-01-02
+
+- Fixed: Some messages could trigger an error when sending a whisper or receiving group chat on Sirus Reborn.
+- Fixed: Sirus x5 now restores earlier conversations alongside messages received since the Reborn update. The original history stays intact.
+- Fixed: Longer chats keep up to 500 messages during the transfer when you have not set a custom limit.
+
 ## [2.2.3] - 2026-12-31
 
 - Whisper Messenger is available for Sirus Reborn 5.4.8 as a pre-release. Press Ctrl+O to open it.
