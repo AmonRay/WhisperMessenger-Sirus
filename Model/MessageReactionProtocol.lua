@@ -95,7 +95,9 @@ local function computeFingerprint(text)
   for index = 1, #text do
     hash = (hash * 33 + string.byte(text, index)) % 4294967296
   end
-  return string.format("%08x", math.floor(hash))
+  -- Reborn's formatter rejects unsigned values above INT32_MAX. Each half
+  -- fits its signed input range and preserves the exact eight wire digits.
+  return string.format("%04x%04x", math.floor(hash / 65536), hash % 65536)
 end
 
 local lastFingerprintText
