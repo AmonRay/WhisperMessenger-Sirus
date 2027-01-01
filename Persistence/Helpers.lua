@@ -113,6 +113,44 @@ function Helpers.ClaimLegacy(getBucket, old, realm, profile, takeAll)
   end
 end
 
+local function copyHistory(value)
+  if type(value) ~= "table" then
+    return value
+  end
+  local result = {}
+  for key, item in pairs(value) do
+    result[key] = copyHistory(item)
+  end
+  return result
+end
+
+-- Copy once, leaving the original world intact. The normal store retention
+-- pass applies the user's limits after both transcripts have been combined.
+local DEFAULT_LIMIT, MAX_LIMIT, LIMIT_STEP = 200, 500, 10
+
+function Helpers.ImportHistory(bucket, source, settings)
+  if bucket.historyImported or not source or not next(source.conversations or {}) then
+    return
+  end
+  local longest = DEFAULT_LIMIT
+  for key, chat in pairs(source.conversations) do
+    local previous = copyHistory(chat)
+    local current = bucket.conversations[key]
+    if current then
+      local pair = { [key] = current, [1] = previous }
+      ConversationMerge.Rekey(pair, 1, key)
+      longest = math.max(longest, #current.messages)
+    else
+      bucket.conversations[key] = previous
+    end
+  end
+  -- Round up to a slider step only when the player has not selected a cap.
+  if longest > DEFAULT_LIMIT and settings.maxMessagesPerConversation == nil then
+    settings.maxMessagesPerConversation = math.min(MAX_LIMIT, math.ceil(longest / LIMIT_STEP) * LIMIT_STEP)
+  end
+  bucket.historyImported = true
+end
+
 -- Apply defaults to a table: for each key in defaults, if target[key] is nil, set it
 function Helpers.applyDefaults(target, defaults)
   if target == nil or defaults == nil then

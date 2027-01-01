@@ -65,7 +65,7 @@ function Bootstrap.Initialize(factory, options)
   local localProfileId = RuntimeFactory.ResolveLocalProfileId(options)
   local database = options.accountState or Schema.NewAccountState()
   local realmKey, realm = SavedState.CurrentRealm(options)
-  local scoped = realmKey and SavedState.OpenRealm(database, realmKey, localProfileId) or database
+  local scoped = realmKey and SavedState.OpenRealm(database, realmKey, localProfileId, realm) or database
   local accountState, characterState = SavedState.Initialize(scoped, options.characterState, localProfileId)
   if realmKey and not accountState.conversations[characterState.activeConversationKey] then
     characterState.activeConversationKey = nil
