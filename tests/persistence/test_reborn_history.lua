@@ -31,6 +31,14 @@ return function()
   view.conversations.b.messages[1].text = "changed"
   assert(old.b.messages[1].text == "second" and #old.a.messages == 1)
 
+  -- test_migrate_other_matching_worlds_without_crossing_server_ids
+  db.realms.neverestx3 = { conversations = { other = chat("three", 10) } }
+  local three = SavedState.OpenRealm(db, "reborn-22", "player", "Proxy Neverest x3")
+  assert(three.conversations.other and not three.conversations.a, "missing Neverest history")
+  db.realms.soulseekerx1 = { conversations = { test = chat("one", 10) } }
+  assert(not SavedState.OpenRealm(db, "reborn-42", "player", "Reborn").conversations.test)
+  assert(SavedState.OpenRealm(db, "reborn-42", "player", "Soulseeker x1").conversations.test)
+
   -- test_default_limit_does_not_truncate_merged_history
   local function mergedLimit(limit)
     local prior = chat("old", 1)

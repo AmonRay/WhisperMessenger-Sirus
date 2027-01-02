@@ -110,10 +110,13 @@ function SavedState.OpenRealm(db, key, profile, realmName)
   local bucket = realmBucket(db, key)
   claim(db, key, profile)
   db.settings = db.settings or {}
-  -- Sirus x5 kept its world on the new client. A reused ID alone is not
-  -- evidence of continuity (the Reborn test world shared Soulseeker's ID).
-  if FlavorCompat.isMoP548 and key == "reborn-57" and SavedState.RealmKey(realmName) == SERVER_KEYS[57] then
-    Helpers.ImportHistory(bucket, db.realms[SERVER_KEYS[57]], db.settings)
+  -- A reused ID alone is not enough: the test world shared Soulseeker's ID.
+  if FlavorCompat.isMoP548 then
+    local id = tonumber(key:match("^reborn%-(%d+)$"))
+    local source = SavedState.RealmKey(realmName)
+    if id and source and (not SERVER_KEYS[id] or SERVER_KEYS[id] == source) then
+      Helpers.ImportHistory(bucket, db.realms[source], db.settings)
+    end
   end
   local filters = { ignored = bucket.ignored, rules = db.filters.rules, seededPresets = db.filters.seededPresets }
   return setmetatable({ settings = db.settings, filters = filters }, {
