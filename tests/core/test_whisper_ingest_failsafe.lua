@@ -99,6 +99,17 @@ local function countOf(list, value)
 end
 
 return function()
+  -- test_perf_records_error_location_without_message_or_sender
+  run(function(ctx)
+    local perf = require("WhisperMessenger.Util.PerfCounters")
+    ctx.bridge.RouteLiveEvent = function()
+      error("Interface\\AddOns\\WhisperMessenger\\Core\\Example.lua:71: private content", 0)
+    end
+    ctx.route("CHAT_MSG_WHISPER", "private content", "Bob")
+    local report = table.concat(perf.Lines("WM"), " ")
+    assert(report:find("Example.lua:71", 1, true) and not report:find("private content", 1, true), "missing safe error location")
+  end)
+
   -- test_normal_whisper_routes_unchanged
   run(function(ctx)
     ctx.bridge.fail = false

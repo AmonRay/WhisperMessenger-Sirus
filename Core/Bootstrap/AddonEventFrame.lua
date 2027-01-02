@@ -3,6 +3,7 @@ if type(ns) ~= "table" then
   ns = {}
 end
 
+local PerfCounters = ns.PerfCounters or require("WhisperMessenger.Util.PerfCounters")
 local EventUtils = ns.EventUtils or require("WhisperMessenger.Core.EventUtils")
 local LockdownCatcher = ns.BootstrapLockdownCatcher or require("WhisperMessenger.Core.Bootstrap.LockdownCatcher")
 local RestrictedActions = ns.BootstrapRestrictedActions or require("WhisperMessenger.Core.Bootstrap.RestrictedActions")
@@ -63,7 +64,9 @@ function AddonEventFrame.Install(deps)
         return
       end
 
+      PerfCounters.MarkLoad("files")
       initializeRuntime()
+      PerfCounters.MarkLoad("initialize")
 
       EventBridge =
         resolveModule(EventBridge, "BootstrapEventBridge", loadModule, "WhisperMessenger.Core.Bootstrap.EventBridge", "BootstrapEventBridge")
@@ -86,6 +89,10 @@ function AddonEventFrame.Install(deps)
       end
 
       return
+    end
+
+    if event == "PLAYER_ENTERING_WORLD" then
+      PerfCounters.MarkLoad("waitForWorld")
     end
 
     -- Route channel messages directly to the store (bypass whisper pipeline)

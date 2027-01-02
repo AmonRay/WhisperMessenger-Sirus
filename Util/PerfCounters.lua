@@ -11,6 +11,31 @@ local PerfCounters = {}
 local ORDER = { "groupLines", "channelLines", "unknownChannelIDs", "ignored", "ruleBlocked", "collapsed", "refreshes", "snapshotBuilds" }
 
 local counts = {}
+local loadTimes, measured = {}, {}
+local previousTime
+local lastWhisperError
+
+-- Only sample the first login. The wait for the world includes other addons.
+function PerfCounters.MarkLoad(phase)
+  local clock = _G.debugprofilestop
+  if type(clock) ~= "function" or measured[phase] then
+    return
+  end
+  local now = clock()
+  if previousTime and now >= previousTime then
+    loadTimes[#loadTimes + 1] = phase .. "=" .. math.floor(now - previousTime + 0.5) .. "ms"
+  end
+  measured[phase] = true
+  previousTime = now
+end
+
+PerfCounters.MarkLoad("start")
+
+function PerfCounters.WhisperError(err)
+  if type(err) == "string" then
+    lastWhisperError = err:match("([%w_%-]+%.lua:%d+)")
+  end
+end
 
 function PerfCounters.Increment(name)
   counts[name] = (counts[name] or 0) + 1
@@ -63,6 +88,12 @@ function PerfCounters.Lines(name, getConversations)
   end
   lines[#lines + 1] = profilerLine(name)
   lines[#lines + 1] = storedLine(getConversations)
+  if #loadTimes > 0 then
+    lines[#lines + 1] = "login: " .. table.concat(loadTimes, ", ")
+  end
+  if lastWhisperError then
+    lines[#lines + 1] = "whisper error: " .. lastWhisperError
+  end
   return lines
 end
 

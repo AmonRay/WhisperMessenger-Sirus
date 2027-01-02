@@ -140,7 +140,7 @@ function ReplyKeyBinder.New(deps)
     clearCurrentBindings()
   end
 
-  function self.sync()
+  local function syncBindings()
     local settings = getSettings() or {}
     -- Bind whenever hide-whispers is on — regardless of M+ / suspend.
     -- Letting Blizzard's default /r run in M+ crashes on chatEditLastTell
@@ -151,6 +151,20 @@ function ReplyKeyBinder.New(deps)
       self.bind()
     else
       self.unbind()
+    end
+  end
+
+  -- Some clients fire UPDATE_BINDINGS synchronously during both clear and set.
+  local syncing = false
+  function self.sync()
+    if syncing then
+      return
+    end
+    syncing = true
+    local ok, err = pcall(syncBindings)
+    syncing = false
+    if not ok then
+      error(err, 0)
     end
   end
 

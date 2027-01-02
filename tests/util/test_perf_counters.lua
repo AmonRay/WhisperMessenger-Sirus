@@ -74,6 +74,18 @@ return function()
     assert(#PerfCounters.Lines("WhisperMessenger") == 8, "no getter means no stored count line")
   end
 
+  -- test_login_timing_uses_explicit_phase_boundaries
+  local now = 100
+  rawset(_G, "debugprofilestop", function()
+    return now
+  end)
+  assert(PerfCounters.MarkLoad, "missing load timer")
+  PerfCounters.MarkLoad("files")
+  now = 133
+  PerfCounters.MarkLoad("initialize")
+  assert(table.concat(PerfCounters.Lines("WM"), " "):find("initialize=33ms", 1, true))
+  rawset(_G, "debugprofilestop", nil)
+
   rawset(_G, "C_AddOnProfiler", savedProfiler)
   rawset(_G, "Enum", savedEnum)
 end

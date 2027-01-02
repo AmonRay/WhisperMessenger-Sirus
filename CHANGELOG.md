@@ -4,6 +4,13 @@ All releases: **2.2.x (current)**
 
 ## [Unreleased]
 
+- Fixed: Earlier chats can now be restored on other Reborn realms when the saved world matches the current one.
+- Fixed: Invitations use the Reborn forum link and a shorter message that older test builds can read.
+- Fixed: Long settings lists now show a draggable scrollbar, including the notification sound picker.
+- Choose WIM in the notification sound menu to hear its classic incoming whisper alert.
+- The packaged addon opens fewer files during login and avoids repeatedly assigning the reply key.
+- Type /wmsg perf to see startup timings and where the last whisper error occurred.
+
 ## [2.2.4] - 2027-01-02
 
 - Fixed: Some messages could trigger an error when sending a whisper or receiving group chat on Sirus Reborn.

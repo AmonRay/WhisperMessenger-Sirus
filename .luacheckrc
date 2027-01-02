@@ -189,6 +189,7 @@ read_globals = {
   "SetCVar",
 
   -- Misc
+  "debugprofilestop",
   "GetTime",
   "GetServerTime",
   "GetAddOnMetadata",

@@ -31,20 +31,7 @@ OUT="$DIST/$ZIP_NAME"
 
 # Everything the client needs at runtime. Dev files (tests, scripts, docs,
 # lint configs, archive/) stay out.
-ITEMS=(
-  "$TOC"
-  Bindings.xml
-  Bootstrap.lua
-  LICENSE
-  Core
-  Locale
-  Media
-  Model
-  Persistence
-  Transport
-  UI
-  Util
-)
+ITEMS=(Bindings.xml LICENSE Media)
 
 rm -rf "$STAGE" "$OUT"
 mkdir -p "$STAGE/$ADDON"
@@ -57,12 +44,8 @@ for item in "${ITEMS[@]}"; do
   cp -R "$item" "$STAGE/$ADDON/"
 done
 
-# Dev-only module index files, same list as the .pkgmeta ignore block.
-if [ -f .pkgmeta ]; then
-  while IFS= read -r rel; do
-    rm -f "$STAGE/$ADDON/$rel"
-  done < <(tr -d '\r' < .pkgmeta | sed -n 's/^[[:space:]]*-[[:space:]]*\(.*\/init\.lua\)[[:space:]]*$/\1/p')
-fi
+# Generate a staging-only TOC with fewer file opens on the game loading screen.
+python scripts/bundle_sirus.py "$STAGE/$ADDON"
 
 # Reborn uses the TGA textures. Keep PNG sources in the repository only.
 find "$STAGE/$ADDON/Media" -type f -iname '*.png' -delete

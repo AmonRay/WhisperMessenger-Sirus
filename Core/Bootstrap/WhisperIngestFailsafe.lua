@@ -3,6 +3,7 @@ if type(ns) ~= "table" then
   ns = {}
 end
 
+local PerfCounters = ns.PerfCounters or require("WhisperMessenger.Util.PerfCounters")
 local ChatPrint = ns.ChatPrint or require("WhisperMessenger.Util.ChatPrint")
 local Localization = ns.Localization or require("WhisperMessenger.Locale.Localization")
 local SecretValue = ns.SecretValue or require("WhisperMessenger.Util.SecretValue")
@@ -36,6 +37,7 @@ local STOPPED_KEY = "Hit repeated errors, so whispers are no longer hidden from 
 -- Runs at the error point, so the error handler (BugSack, the Lua error
 -- popup) still sees the stack that failed.
 local function reportError(err)
+  PerfCounters.WhisperError(err)
   local getErrorHandler = _G.geterrorhandler
   local handler = type(getErrorHandler) == "function" and getErrorHandler() or nil
   if type(handler) == "function" then
