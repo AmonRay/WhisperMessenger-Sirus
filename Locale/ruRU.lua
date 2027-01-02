@@ -262,6 +262,7 @@ local Russian = {
   ["Detached"] = "Отдельно",
   ["Off"] = "Выкл.",
   ["Whisper"] = "Шепот",
+  ["WIM"] = "WIM",
   ["Loud chime"] = "Громкий перезвон",
   ["Sound channel"] = "Канал звука",
   ["Master volume"] = "Общая громкость",

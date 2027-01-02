@@ -10,11 +10,12 @@
 ## SavedVariables: WhisperMessengerDB
 ## SavedVariablesPerCharacter: WhisperMessengerCharacterDB
 ## X-Sirus-Category: 1
-## X-Build: 2027-01-02.1
+## X-Build: 2027-01-02.2
 ## OptionalDeps: EllesmereUI
 ## X-Curse-Project-ID: 1494311
 ## X-Wago-ID: jK8gze6y
 
+Util\PerfCounters.lua
 Core\FlavorCompat.lua
 Core\Loader.lua
 Core\LegacyCompat.lua
@@ -38,7 +39,6 @@ Util\TextLimits.lua
 Util\WeakAuraLinks.lua
 Util\MessageSplit.lua
 Util\ChatPrint.lua
-Util\PerfCounters.lua
 Util\DisplayName.lua
 Util\Initials.lua
 Util\SecretValue.lua
@@ -412,6 +412,7 @@ UI\MessengerWindow\AppearanceSettings\ButtonSelector.lua
 UI\MessengerWindow\AppearanceSettings\DropdownSkin.lua
 UI\MessengerWindow\AppearanceSettings\NativeDropdown.lua
 UI\MessengerWindow\AppearanceSettings\DropdownOptionRow.lua
+UI\MessengerWindow\AppearanceSettings\DropdownScroll.lua
 UI\MessengerWindow\AppearanceSettings\DropdownSelector.lua
 UI\Shared\SettingsControls\PanelRegistry.lua
 UI\Shared\SettingsControls\Divider.lua

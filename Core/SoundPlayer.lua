@@ -11,6 +11,7 @@ local OWN_SOUND_FILE = "Interface\\AddOns\\WhisperMessenger\\Media\\notification
 
 local SOUND_OPTIONS = {
   { key = "loud", label = "Loud chime", file = OWN_SOUND_FILE },
+  { key = "wim", label = "WIM", file = "Interface\\AddOns\\WhisperMessenger\\Media\\wisp.ogg" },
   { key = "whisper", label = "Whisper", soundId = 3081 },
   { key = "ping", label = "Ping", soundId = 5274 },
   { key = "chime", label = "Chime", soundId = 6674 },

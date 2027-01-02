@@ -40,7 +40,7 @@ return function()
 
     assert(FindUI.toggle(result.frame, "Play sound on new whisper") ~= nil, "test_sound_controls_exist: play sound toggle should render")
     local options = soundOptions(result)
-    assert(#options == 17, "test_sound_controls_exist: sound dropdown should list 17 sounds, got: " .. tostring(#options))
+    assert(#options == 18, "test_sound_controls_exist: sound dropdown should list 18 sounds, got: " .. tostring(#options))
   end
 
   -- test_notifications_owns_only_sound_controls
@@ -129,7 +129,8 @@ return function()
     result.refreshLayout(260)
 
     assert(soundRow(result).width == 260, "test_refresh_layout_resizes_sound_selector: selector should resize to 260")
-    assert(soundOptions(result)[1].width == 260, "test_refresh_layout_resizes_sound_selector: menu rows should resize to 260")
+    local bar = FindUI.dropdownMenu(soundRow(result)).scrollBar
+    assert(soundOptions(result)[1].width + bar:GetWidth() == 260, "menu rows should leave space for the scrollbar")
     assert(result.frame._wmBottomMarker ~= nil, "test_refresh_layout_resizes_sound_selector: panel should retain bottom marker")
   end
 
@@ -151,7 +152,7 @@ return function()
       texts["Настройте оповещения о входящих сообщениях."],
       "Russian notifications panel should translate hint"
     )
-    assert(#soundOptions(result, "Звук уведомления") == 17, "Notification sound label should be localized")
+    assert(#soundOptions(result, "Звук уведомления") == 18, "Notification sound label should be localized")
     assert(FindUI.toggle(result.frame, "Звук при новом шепоте") ~= nil, "Play sound toggle should be localized")
     assert(FindUI.byLabel(result.frame, "Сбросить настройки").frameType == "Button", "Reset button should be localized")
     Localization.Configure({ language = "enUS" })

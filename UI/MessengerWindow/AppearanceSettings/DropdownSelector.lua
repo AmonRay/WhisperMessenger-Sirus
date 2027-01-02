@@ -5,6 +5,7 @@ end
 
 local Theme = ns.Theme or require("WhisperMessenger.UI.Theme")
 local UIHelpers = ns.UIHelpers or require("WhisperMessenger.UI.Helpers")
+local DropdownScroll = ns.MessengerWindowDropdownScroll or require("WhisperMessenger.UI.MessengerWindow.AppearanceSettings.DropdownScroll")
 local DropdownSkin = ns.MessengerWindowDropdownSkin or require("WhisperMessenger.UI.MessengerWindow.AppearanceSettings.DropdownSkin")
 local NativeDropdown = ns.MessengerWindowNativeDropdown or require("WhisperMessenger.UI.MessengerWindow.AppearanceSettings.NativeDropdown")
 local DropdownOptionRow = ns.MessengerWindowDropdownOptionRow or require("WhisperMessenger.UI.MessengerWindow.AppearanceSettings.DropdownOptionRow")
@@ -205,6 +206,7 @@ function DropdownSelector.Create(factory, parent, options)
     end
     local level = DropdownSelector.OPEN_LEVEL
     stack(menu, DropdownSelector.OPEN_STRATA, level)
+    stack(menu.scrollBar, DropdownSelector.OPEN_STRATA, level + 3)
     stack(content, DropdownSelector.OPEN_STRATA, level + 1)
     for _, optionButton in ipairs(buttonPool) do
       stack(optionButton, DropdownSelector.OPEN_STRATA, level + 2)
@@ -235,27 +237,7 @@ function DropdownSelector.Create(factory, parent, options)
     return optionButton
   end
 
-  local function layoutOptions()
-    local contentHeight = #optionButtons * buttonHeight
-    local popupHeight = math.min(menuHeight, math.max(buttonHeight, contentHeight))
-
-    for i, optionButton in ipairs(optionButtons) do
-      optionButton:ClearAllPoints()
-      if i == 1 then
-        optionButton:SetPoint("TOPLEFT", content, "TOPLEFT", 0, 0)
-      else
-        optionButton:SetPoint("TOPLEFT", optionButtons[i - 1], "BOTTOMLEFT", 0, 0)
-      end
-      optionButton:SetSize(rowWidth, buttonHeight)
-    end
-
-    menu:SetSize(rowWidth, popupHeight)
-    content:SetSize(rowWidth, math.max(contentHeight, popupHeight))
-    if menu.UpdateScrollChildRect then
-      menu:UpdateScrollChildRect()
-    end
-    menu:SetVerticalScroll(math.min(menu:GetVerticalScroll(), menu:GetVerticalScrollRange()))
-  end
+  local scroll = DropdownScroll.Attach(factory, menu, content, optionButtons, buttonHeight)
 
   local function setOptionsList(nextOptions)
     if type(nextOptions) ~= "table" then
@@ -280,31 +262,9 @@ function DropdownSelector.Create(factory, parent, options)
       buttonPool[i]:Hide()
     end
 
-    layoutOptions()
+    scroll.Layout(rowWidth, menuHeight)
     updateSelection(requested)
   end
-
-  -- Opens at the top unless the selected row sits below the first page;
-  -- then the selected row leads the view (clamped at the bottom).
-  local function scrollToSelected()
-    local offset = 0
-    for i, optionButton in ipairs(optionButtons) do
-      if optionButton._key == selected and not optionButton._header then
-        local rowTop = (i - 1) * buttonHeight
-        if rowTop + buttonHeight > menu:GetHeight() then
-          offset = math.min(rowTop, menu:GetVerticalScrollRange())
-        end
-        break
-      end
-    end
-    menu:SetVerticalScroll(offset)
-  end
-
-  menu:SetScript("OnMouseWheel", function(_, delta)
-    local nextOffset = menu:GetVerticalScroll() - delta * buttonHeight
-    local scrollRange = menu:GetVerticalScrollRange()
-    menu:SetVerticalScroll(math.max(0, math.min(scrollRange, nextOffset)))
-  end)
 
   button:SetScript("OnClick", function()
     if menu:IsShown() then
@@ -318,7 +278,7 @@ function DropdownSelector.Create(factory, parent, options)
         setOptionsList(refreshed)
       end
     end
-    scrollToSelected()
+    scroll.ToSelected(selected)
     liftMenu()
     menu:Raise()
     menu:Show()
@@ -360,7 +320,7 @@ function DropdownSelector.Create(factory, parent, options)
       rowWidth = nextWidth
       row:SetSize(rowWidth, rowHeight)
       button:SetSize(rowWidth, buttonHeight)
-      layoutOptions()
+      scroll.Layout(rowWidth, menuHeight)
     end,
     applyTheme = function(activeTheme, nextColors)
       if type(activeTheme) == "table" and type(activeTheme.COLORS) == "table" then
@@ -369,6 +329,7 @@ function DropdownSelector.Create(factory, parent, options)
           nextColors = DropdownSkin.Palette(activeTheme.COLORS)
         end
       end
+      scroll.Paint()
       mergePalette(nextColors)
       paintClosedButton()
       repaintOptions()

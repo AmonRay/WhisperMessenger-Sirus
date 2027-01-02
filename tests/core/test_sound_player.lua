@@ -34,6 +34,14 @@ local function recordPlays(fn)
 end
 
 return function()
+  -- test_wim_plays_without_an_external_addon
+  do
+    local plays = recordPlays(function()
+      SoundPlayer.Play({ notificationSound = "wim", soundChannel = "SFX" })
+    end)
+    assert(plays[1].sound == "Interface\\AddOns\\WhisperMessenger\\Media\\wisp.ogg" and plays[1].channel == "SFX", "WIM sound")
+  end
+
   -- test_play_uses_correct_sound_id_for_key
   do
     local plays = recordPlays(function()
